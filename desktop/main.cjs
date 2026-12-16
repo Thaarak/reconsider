@@ -1,0 +1,153 @@
+const { app, BrowserWindow, dialog, ipcMain, shell, Menu } = require('electron')
+const fs = require('node:fs')
+const path = require('node:path')
+const { Vault, readText } = require('./vault.cjs')
+const sample = require('./sample.cjs')
+
+app.setName('Reconsider')
+let win, vault, demo, config
+let closing = false
+
+function describe() {
+  return {
+    folder: vault.root,
+    demo: vault.root === demo,
+    sources: vault.sources(),
+    positions: vault.positions(),
+    sample: sample.name,
+  }
+}
+
+function choose(root) {
+  const next = new Vault(root)
+  next.sources()
+  next.positions()
+  fs.writeFileSync(config, next.root)
+  vault = next
+  return describe()
+}
+
+function register(channel, action) {
+  ipcMain.handle(channel, async (event, ...args) => {
+    if (event.senderFrame !== win.webContents.mainFrame) throw Error('Unexpected window')
+    try {
+      return { value: await action(...args) }
+    } catch (error) {
+      return { error: error.message }
+    }
+  })
+}
+
+register('list', describe)
+register('open', (name) => vault.open(name))
+register('save', (root, name, text, previous) => {
+  if (root !== vault.root) throw Error('The workspace changed.')
+  vault.saveNote(name, text, previous)
+})
+register('position', (root, name, data) => {
+  if (vault.root !== root) throw Error('The workspace changed.')
+  vault.addPosition(name, data)
+  return true
+})
+register('folder', () => shell.openPath(vault.dir('Notes')))
+register('demo', () => choose(demo))
+register('connect', async () => {
+  const picked = await dialog.showOpenDialog(win, {
+    title: 'Choose a vault or a new folder for Reconsider',
+    message:
+      'Reconsider will create Sources, Notes and Positions under Reconsider/ in this folder.',
+    properties: ['openDirectory', 'createDirectory'],
+  })
+  if (!picked.canceled) return choose(picked.filePaths[0])
+})
+register('import', async () => {
+  const picked = await dialog.showOpenDialog(win, {
+    title: 'Copy a reading to this workspace',
+    properties: ['openFile'],
+    filters: [{ name: 'Reading', extensions: ['pdf', 'md', 'txt'] }],
+  })
+  if (picked.canceled) return
+  const name = vault.importSource(picked.filePaths[0])
+  return { info: describe(), name }
+})
+register('check', (name) => readText(vault.notePath(name)))
+register('discard', async () => {
+  const result = await dialog.showMessageBox(win, {
+    message: 'Reload the version on disk and discard your local draft?',
+    buttons: ['Keep draft', 'Reload'],
+    cancelId: 0,
+    defaultId: 0,
+  })
+  return result.response === 1
+})
+
+function openWindow() {
+  win = new BrowserWindow({
+    width: 1410,
+    height: 900,
+    minWidth: 920,
+    minHeight: 620,
+    backgroundColor: '#fafafc',
+    titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  })
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  win.webContents.on('will-navigate', (event) => event.preventDefault())
+  win.on('close', async (event) => {
+    if (closing || win.webContents.isCrashed()) return
+    event.preventDefault()
+    try {
+      if (!(await win.webContents.executeJavaScript('window.finishSession?.() ?? true'))) return
+    } catch {
+      const result = dialog.showMessageBoxSync(win, {
+        message: 'Could not verify your saved work.',
+        buttons: ['Stay', 'Close anyway'],
+        defaultId: 0,
+        cancelId: 0,
+      })
+      if (result === 0) return
+    }
+    closing = true
+    win.close()
+  })
+  win.loadFile(path.join(__dirname, '../dist/index.html'))
+}
+
+if (!app.requestSingleInstanceLock()) app.quit()
+else {
+  app.on('second-instance', () => win?.focus())
+  app.whenReady().then(() => {
+    const base = app.getPath('userData')
+    config = path.join(base, 'last-folder')
+    const samplePath = path.join(base, 'Sample vault')
+    fs.mkdirSync(samplePath, { recursive: true })
+    demo = fs.realpathSync(samplePath)
+    Menu.setApplicationMenu(
+      Menu.buildFromTemplate([
+        ...(process.platform === 'darwin' ? [{ role: 'appMenu' }] : [{ role: 'fileMenu' }]),
+        { role: 'editMenu' },
+        { role: 'windowMenu' },
+      ]),
+    )
+    vault = new Vault(demo)
+    sample.seedDemo(vault)
+    if (fs.existsSync(config)) {
+      const root = fs.readFileSync(config, 'utf8')
+      try {
+        vault = new Vault(root)
+      } catch {
+        dialog.showErrorBox(
+          'Vault unavailable',
+          'Opening the sample vault. Reconnect your folder when available.',
+        )
+      }
+    }
+    openWindow()
+  })
+  app.on('window-all-closed', () => app.quit())
+}
