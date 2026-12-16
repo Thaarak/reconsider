@@ -2,6 +2,7 @@ const { app, BrowserWindow, dialog, ipcMain, shell, Menu } = require('electron')
 const fs = require('node:fs')
 const path = require('node:path')
 const { Vault, readText } = require('./vault.cjs')
+const web = require('./web.cjs')
 const sample = require('./sample.cjs')
 
 app.setName('Reconsider')
@@ -39,7 +40,20 @@ function register(channel, action) {
 }
 
 register('list', describe)
-register('open', (name) => vault.open(name))
+register('open', (name) => {
+  const source = vault.open(name)
+  return { ...source, web: web.parseWeb(source.body) }
+})
+register('preview', web.preview)
+register('saveWeb', (item) => {
+  const name = web.saveWeb(vault, item)
+  return { name, info: describe() }
+})
+register('original', (name) => {
+  const item = web.parseWeb(vault.open(name).body)
+  if (!item) throw Error('Link unavailable.')
+  return shell.openExternal(item.url)
+})
 register('save', (root, name, text, previous) => {
   if (root !== vault.root) throw Error('The workspace changed.')
   vault.saveNote(name, text, previous)
@@ -96,6 +110,19 @@ function openWindow() {
       nodeIntegration: false,
     },
   })
+  const session = win.webContents.session
+  session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false))
+  session.setPermissionCheckHandler(() => false)
+  session.on('will-download', (event) => event.preventDefault())
+  session.webRequest.onBeforeSendHeaders(
+    { urls: ['https://www.youtube-nocookie.com/embed/*'] },
+    (details, callback) => {
+      const headers = details.requestHeaders
+      if (details.resourceType === 'subFrame')
+        headers.Referer = 'https://io.github.thaarak.reconsider/'
+      callback({ requestHeaders: headers })
+    },
+  )
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('will-navigate', (event) => event.preventDefault())
   win.on('close', async (event) => {

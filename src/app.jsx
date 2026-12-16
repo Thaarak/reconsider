@@ -20,6 +20,7 @@ import {
   Search,
   X,
 } from 'lucide-react'
+import AddSource from './AddSource.jsx'
 import Reader from './Reader.jsx'
 import './style.css'
 
@@ -30,6 +31,7 @@ const blank = { claim: '', reason: '', test: '' }
 
 function App() {
   const [vault, setVault] = useState(null)
+  const [adding, setAdding] = useState(false)
   const [source, setSource] = useState(null)
   const [error, setError] = useState('')
   const [positionError, setPositionError] = useState('')
@@ -206,12 +208,15 @@ function App() {
     })
   }
   function addSource() {
-    move(async () => {
-      const result = await api.import()
-      if (!result) return
-      setQuery('')
-      await openReading(result.info, result.name)
-    })
+    if (!moving.current) setAdding(true)
+  }
+  async function importItem(method, item) {
+    if (!(await flush())) throw Error('Resolve your unsaved note before switching sources.')
+    const result = await api[method](item)
+    if (!result) return
+    setQuery('')
+    await openReading(result.info, result.name)
+    setAdding(false)
   }
   async function reload() {
     if (!(await api.discard())) return
@@ -222,13 +227,14 @@ function App() {
     if (moving.current) return
     const input = writer.current
     const pageLink = source.pdf ? '#page=' + page : ''
-    const ref =
-      '[Source' +
-      (source.pdf ? ', p. ' + page : '') +
-      '](../Sources/' +
-      encodeURIComponent(source.name).replaceAll('(', '%28').replaceAll(')', '%29') +
-      pageLink +
-      ')'
+    const ref = source.web
+      ? '[Original](<' + source.web.url + '>)'
+      : '[Source' +
+        (source.pdf ? ', p. ' + page : '') +
+        '](../Sources/' +
+        encodeURIComponent(source.name).replaceAll('(', '%28').replaceAll(')', '%29') +
+        pageLink +
+        ')'
     input.setRangeText(ref, input.selectionEnd, input.selectionEnd, 'end')
     changeNote(input.value)
     input.focus()
@@ -476,8 +482,7 @@ function App() {
             <BookOpen />
             <h2>Bring in a reading</h2>
             <p>
-              Choose a PDF, Markdown or text file. A copy goes into Reconsider/Sources in this
-              vault.
+              Paste a link or choose a PDF, Markdown or text file. Your source stays in this vault.
             </p>
             <button className="primary" onClick={addSource}>
               Add source
@@ -492,11 +497,13 @@ function App() {
                   Source
                 </div>
                 <span>
-                  {source.pdf
-                    ? 'PDF'
-                    : source.name.toLowerCase().endsWith('.md')
-                      ? 'Markdown'
-                      : 'Text'}
+                  {source.web
+                    ? source.web.kind
+                    : source.pdf
+                      ? 'PDF'
+                      : source.name.toLowerCase().endsWith('.md')
+                        ? 'Markdown'
+                        : 'Text'}
                 </span>
               </div>
               <Reader
@@ -585,6 +592,7 @@ function App() {
           </div>
         )}
       </main>
+      {adding && <AddSource close={() => setAdding(false)} open={importItem} />}
       <dialog ref={dialog}>
         <form onSubmit={savePosition}>
           <div className="row">

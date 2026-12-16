@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, Minus, Plus } from 'lucide-react'
+import { ExternalLink, Play, ChevronLeft, ChevronRight, Minus, Plus } from 'lucide-react'
 import * as pdfjs from 'pdfjs-dist'
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 pdfjs.GlobalWorkerOptions.workerSrc = worker
@@ -98,11 +98,61 @@ function StudyFigure({ lines }) {
 }
 
 export default function Reader({ source, sample, page, setPage }) {
+  const [playing, setPlaying] = useState(false)
+  const [error, setError] = useState('')
+  const web = source.web
+  const media = web && (web.embed || web.kind === 'Audio')
   if (source.pdf) return <PdfPage body={source.body} page={page} setPage={setPage} />
-  const blocks = source.body.trim().split(/\r?\n\s*\r?\n/)
+  const blocks = (web ? web.text : source.body).trim().split(/\r?\n\s*\r?\n/)
   return (
     <div className="paperScroll">
+      {web && (
+        <div className="siteLine">
+          <span>{new URL(web.url).hostname}</span>
+          <button
+            title={web.url}
+            onClick={() => window.workspace.original(source.name).catch((e) => setError(e.message))}
+          >
+            Open original <ExternalLink />
+          </button>
+        </div>
+      )}
+      {error && <p className="error">{error}</p>}
+      {media && (
+        <div className="player">
+          {!playing ? (
+            <button onClick={() => setPlaying(true)}>
+              <Play />
+              Load {web.kind === 'Audio' ? 'audio' : web.kind} player
+            </button>
+          ) : web.embed ? (
+            <iframe
+              title={web.title}
+              sandbox="allow-scripts allow-same-origin allow-presentation"
+              allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+              className={web.kind === 'Spotify' ? 'podcast' : ''}
+              src={web.embed}
+            />
+          ) : (
+            <audio
+              controls
+              preload="metadata"
+              src={web.url}
+              onError={() => setError('Unable to play audio here. Try Open original.')}
+            />
+          )}
+        </div>
+      )}
       <article>
+        {web && <h1>{web.title}</h1>}
+        {media && web.text && <h2>Transcript</h2>}
+        {web && !web.text && (
+          <p>
+            {media
+              ? 'No transcript saved.'
+              : 'No readable text saved. Use Open original to view the page.'}
+          </p>
+        )}
         {blocks.map((block, index) => {
           if (sample && /^Woodland  12 min/.test(block))
             return <StudyFigure lines={block} key={index} />

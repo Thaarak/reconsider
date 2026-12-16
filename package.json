@@ -1,6 +1,6 @@
 {
   "name": "reconsider",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Read, write and revisit your thinking in a local Markdown vault.",
   "license": "MIT",
   "author": "Thaarak",
@@ -10,7 +10,7 @@
     "build": "vite build --base ./",
     "start": "npm run build && electron .",
     "test": "node --test test/*.test.cjs",
-    "package": "npm run build && electron-packager . Reconsider --out=release --overwrite --ignore='^/(src|test|docs|release|index.html|README.md)($|/)'"
+    "package": "npm run build && electron-packager . Reconsider --app-bundle-id=io.github.thaarak.reconsider --out=release --overwrite --ignore='^/(src|test|docs|release|index.html|README.md)($|/)'"
   },
   "devDependencies": {
     "@electron/packager": "^20.3.1",
@@ -20,5 +20,12 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "vite": "^8.4.4"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@mozilla/readability": "^0.6.0",
+    "ipaddr.js": "^2.5.0",
+    "jsdom": "^29.1.1",
+    "zod": "^4.6.7"
   }
 }
