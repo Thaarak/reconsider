@@ -42,6 +42,18 @@ function writeNew(file, data) {
   }
 }
 
+function replaceExisting(file, text, previous) {
+  const temp = file + '.' + randomUUID() + '.tmp'
+  fs.writeFileSync(temp, text, { flag: 'wx', mode: fs.statSync(file).mode })
+  try {
+    if (readText(file) !== previous)
+      throw Error('Concurrent edit detected. Copy your draft before reloading.')
+    fs.renameSync(temp, file)
+  } finally {
+    if (fs.existsSync(temp)) fs.unlinkSync(temp)
+  }
+}
+
 function folder(parent, name) {
   const dir = path.join(parent, name)
   const info = fs.lstatSync(dir, { throwIfNoEntry: false })
@@ -113,15 +125,7 @@ class Vault {
       )
     }
     if (current === null) return writeNew(file, text)
-    const temp = file + '.' + randomUUID() + '.tmp'
-    fs.writeFileSync(temp, text, { flag: 'wx', mode: fs.statSync(file).mode })
-    try {
-      if (readText(file) !== previous)
-        throw Error('Concurrent edit detected. Copy your draft before reloading.')
-      fs.renameSync(temp, file)
-    } finally {
-      if (fs.existsSync(temp)) fs.unlinkSync(temp)
-    }
+    replaceExisting(file, text, previous)
   }
 
   addPosition(name, data) {
@@ -158,4 +162,4 @@ class Vault {
   }
 }
 
-module.exports = { Vault, readText, writeNew }
+module.exports = { replaceExisting, Vault, readText, writeNew, sourceName }

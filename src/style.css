@@ -605,3 +605,329 @@ dialog button {
     justify-content: space-between;
   }
 }
+dialog input:not([type='radio']),
+dialog select,
+.connectForm input,
+.connectForm select {
+  display: block;
+  width: 100%;
+  margin: 6px 0 0;
+  border: 1px solid #c8cad9;
+  padding: 10px;
+  border-radius: 7px;
+  font: inherit;
+  font-weight: 400;
+  background: white;
+}
+.importDialog .row:first-child,
+.wikiDialog .row:first-child {
+  margin-bottom: 15px;
+}
+.importDialog label {
+  margin-bottom: 6px;
+}
+.importDialog .row:last-child button:first-child {
+  margin: 0;
+}
+.importDialog .error {
+  margin-top: 14px;
+}
+.wide {
+  width: 100%;
+  margin-top: 20px;
+  padding: 11px;
+}
+.or {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  color: var(--muted);
+  font-size: 12px;
+  margin: 16px 0;
+}
+.or:before,
+.or:after {
+  content: '';
+  border-top: 1px solid var(--line);
+  flex: 1;
+}
+.upload {
+  border: 1px dashed #aaa4c7;
+  width: 100%;
+  padding: 16px 20px;
+  gap: 16px;
+  background: #f9f9ff;
+}
+.upload svg {
+  width: 23px;
+  height: 23px;
+  color: var(--violet);
+}
+.upload small,
+.privacy {
+  display: block;
+}
+.privacy {
+  margin-top: 22px;
+}
+.origin {
+  color: var(--violet);
+}
+.siteLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 800px;
+  margin: 0 auto 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.siteLine span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.siteLine button {
+  color: var(--violet);
+  flex-shrink: 0;
+}
+.player {
+  display: grid;
+  place-items: center;
+  background: #212238;
+  min-height: 110px;
+  border-radius: 9px;
+  margin: 0 auto 16px;
+  max-width: 800px;
+  overflow: hidden;
+}
+.player button {
+  color: white;
+  border: 1px solid #ffffff50;
+  padding: 10px 18px;
+}
+.player button:hover {
+  background: #39365a;
+}
+.player audio {
+  width: 92%;
+}
+.player iframe {
+  border: 0;
+  width: 100%;
+  aspect-ratio: 16/9;
+  min-height: 200px;
+}
+.player .podcast {
+  aspect-ratio: auto;
+  height: 232px;
+}
+.paperScroll:has(.player) article {
+  min-height: auto;
+}
+.wikiAction {
+  font-size: 13px;
+  color: var(--violet);
+  white-space: nowrap;
+}
+.left .toolbar {
+  padding-right: 12px;
+}
+.methods {
+  display: flex;
+  gap: 5px;
+  padding: 4px;
+  border-radius: 9px;
+  background: #f5f5f9;
+  margin-bottom: 18px;
+}
+.methods button {
+  flex: 1;
+  justify-content: center;
+  margin: 0;
+  font-size: 13px;
+}
+.setup {
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+}
+.setup summary {
+  cursor: pointer;
+  color: var(--violet);
+  font-weight: 500;
+}
+.setup pre,
+.promptBox {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  background: #f4f3fa;
+  border-radius: 8px;
+  padding: 12px;
+  max-height: 170px;
+  overflow: auto;
+}
+.setup .row button:first-child,
+.setup .row button:nth-child(2) {
+  margin: 0;
+}
+.setup .row {
+  margin-top: 12px;
+}
+.setup .row button,
+.promptBox button {
+  padding: 6px 9px;
+  font-size: 12px;
+}
+.promptBox {
+  margin: 10px 0 20px;
+  font-size: 14px;
+}
+.wikiDialog .notice {
+  background: #f6f6fb;
+  padding: 15px;
+  border-radius: 8px;
+  color: #54566e;
+  font-size: 13px;
+  margin: 8px 0;
+}
+.wikiDialog .sampleButton {
+  margin: 10px auto 0;
+  color: var(--violet);
+  font-size: 13px;
+}
+.wikiDialog .error {
+  margin-top: 12px;
+}
+.wikiPage {
+  padding: 32px clamp(22px, 4vw, 70px);
+}
+.wikiHeader,
+.wikiColumns {
+  max-width: 1050px;
+  margin: auto;
+}
+.wikiHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 22px;
+}
+.wikiHeader > div {
+  margin-right: auto;
+}
+.wikiHeader h1 {
+  font:
+    36px Georgia,
+    serif;
+  letter-spacing: -1px;
+  margin-bottom: 5px;
+}
+.wikiEmpty {
+  margin: 12vh auto 0;
+  max-width: 390px;
+  overflow-wrap: anywhere;
+}
+.wikiEmpty button {
+  max-width: 100%;
+}
+.wikiColumns {
+  display: grid;
+  grid-template-columns: minmax(155px, 24%) 1fr;
+  gap: 30px;
+  padding-top: 26px;
+  align-items: start;
+}
+.wikiColumns article,
+.history {
+  margin: 0;
+  min-height: unset;
+  border-radius: 8px;
+  max-width: none;
+  min-width: 0;
+}
+.topicList small {
+  font-size: 11px;
+  letter-spacing: 0.09em;
+  display: block;
+  padding: 8px 10px;
+}
+.topicList button {
+  margin: 3px 0;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.topicList button:last-child {
+  margin-top: 26px;
+  border-top: 1px solid var(--line);
+}
+.evidence {
+  margin-top: 24px;
+}
+.evidence blockquote {
+  background: #f7f6fc;
+  border-left: 3px solid #b9b1ea;
+  padding: 14px 20px;
+  margin: 0;
+  font-size: 16px;
+}
+.evidence button,
+.related button {
+  font:
+    500 13px/1.4 -apple-system,
+    sans-serif;
+  color: var(--violet);
+  margin: 7px 0 0 -8px;
+  padding: 6px 8px;
+  overflow-wrap: anywhere;
+}
+.related {
+  border-top: 1px solid var(--line);
+  margin-top: 26px;
+  padding-top: 14px;
+  font:
+    14px -apple-system,
+    sans-serif;
+}
+.history {
+  background: white;
+  padding: 28px;
+  overflow-wrap: anywhere;
+}
+.history button,
+.history section {
+  margin-top: 18px;
+}
+.history section {
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+}
+.history h3 {
+  margin: 6px 0;
+}
+.player {
+  position: relative;
+}
+.loadingPlayer {
+  position: absolute;
+  color: white;
+  pointer-events: none;
+}
+.attach {
+  font:
+    14px/1.5 -apple-system,
+    sans-serif;
+}
+.attach textarea {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  resize: vertical;
+}
+.player:has(iframe),
+.player:has(audio) {
+  position: sticky;
+  top: 0;
+}

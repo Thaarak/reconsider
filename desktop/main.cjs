@@ -1,12 +1,24 @@
-const { app, BrowserWindow, dialog, ipcMain, shell, Menu } = require('electron')
+const { app, BrowserWindow, dialog, ipcMain, shell, Menu, clipboard } = require('electron')
 const fs = require('node:fs')
 const path = require('node:path')
 const { Vault, readText } = require('./vault.cjs')
+const web = require('./web.cjs')
+const wiki = require('./wiki.cjs')
+const bridge = require('./bridge.cjs')
+const { generate } = require('./ai.cjs')
 const sample = require('./sample.cjs')
 
 app.setName('Reconsider')
 let win, vault, demo, config
 let closing = false
+let bridgeFile,
+  shared,
+  working = false
+function stopSharing() {
+  shared?.close()
+  shared = null
+}
+app.on('before-quit', stopSharing)
 
 function describe() {
   return {
@@ -19,6 +31,8 @@ function describe() {
 }
 
 function choose(root) {
+  if (working) throw Error('Wait for the wiki update to finish.')
+  stopSharing()
   const next = new Vault(root)
   next.sources()
   next.positions()
@@ -38,8 +52,54 @@ function register(channel, action) {
   })
 }
 
+register('wiki', () => wiki.view(vault))
+register('wikiFolder', () => shell.openPath(vault.dir('Wiki')))
+register('undo', (at) => {
+  if (working || shared) throw Error('Stop the current wiki update first.')
+  return wiki.undo(vault, at)
+})
+register('stopSharing', stopSharing)
+register('connection', () => ({ config: bridge.config(bridgeFile), shared: shared?.name }))
+register('updateWiki', async (root, name, pdf, options) => {
+  if (root !== vault.root || working || shared)
+    throw Error('Stop the current update or reopen the source.')
+  working = true
+  try {
+    const task = wiki.prepare(vault, name, pdf)
+    if (options.provider === 'MCP') {
+      const close = await bridge.share(bridgeFile, vault, task, (status) => {
+        shared = null
+        if (win && !win.isDestroyed()) win.webContents.send('agentResult', status)
+      })
+      shared = { name, close }
+      return { sharing: true }
+    }
+    if (options.provider === 'Sample' && vault.root === demo && name === sample.name) {
+      return wiki.publish(vault, task, sample.walkthrough, 'Illustrative example')
+    }
+    const updates = await generate(task.packet, options)
+    return wiki.publish(vault, task, updates, options.provider + ' · ' + options.model)
+  } finally {
+    working = false
+  }
+})
 register('list', describe)
-register('open', (name) => vault.open(name))
+register('open', (name) => {
+  const source = vault.open(name)
+  return { ...source, web: web.parseWeb(source.body) }
+})
+register('preview', web.preview)
+register('copy', (value) => clipboard.writeText(value))
+register('addText', (name, original, text) => web.addText(vault, name, original, text))
+register('saveWeb', (item) => {
+  const name = web.saveWeb(vault, item)
+  return { name, info: describe() }
+})
+register('original', (name) => {
+  const item = web.parseWeb(vault.open(name).body)
+  if (!item) throw Error('Link unavailable.')
+  return shell.openExternal(item.url)
+})
 register('save', (root, name, text, previous) => {
   if (root !== vault.root) throw Error('The workspace changed.')
   vault.saveNote(name, text, previous)
@@ -55,7 +115,7 @@ register('connect', async () => {
   const picked = await dialog.showOpenDialog(win, {
     title: 'Choose a vault or a new folder for Reconsider',
     message:
-      'Reconsider will create Sources, Notes and Positions under Reconsider/ in this folder.',
+      'Reconsider will create Sources, Notes, Positions and Wiki under Reconsider/ in this folder.',
     properties: ['openDirectory', 'createDirectory'],
   })
   if (!picked.canceled) return choose(picked.filePaths[0])
@@ -96,6 +156,19 @@ function openWindow() {
       nodeIntegration: false,
     },
   })
+  const session = win.webContents.session
+  session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false))
+  session.setPermissionCheckHandler(() => false)
+  session.on('will-download', (event) => event.preventDefault())
+  session.webRequest.onBeforeSendHeaders(
+    { urls: ['https://www.youtube-nocookie.com/embed/*'] },
+    (details, callback) => {
+      const headers = details.requestHeaders
+      if (details.resourceType === 'subFrame')
+        headers.Referer = 'https://io.github.thaarak.reconsider/'
+      callback({ requestHeaders: headers })
+    },
+  )
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('will-navigate', (event) => event.preventDefault())
   win.on('close', async (event) => {
@@ -113,6 +186,7 @@ function openWindow() {
       if (result === 0) return
     }
     closing = true
+    stopSharing()
     win.close()
   })
   win.loadFile(path.join(__dirname, '../dist/index.html'))
@@ -123,6 +197,7 @@ else {
   app.on('second-instance', () => win?.focus())
   app.whenReady().then(() => {
     const base = app.getPath('userData')
+    bridgeFile = path.join(base, 'agent-connection.json')
     config = path.join(base, 'last-folder')
     const samplePath = path.join(base, 'Sample vault')
     fs.mkdirSync(samplePath, { recursive: true })

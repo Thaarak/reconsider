@@ -12,6 +12,7 @@ import {
   FolderOpen,
   FolderSync,
   Library,
+  Network,
   Link2,
   PanelLeft,
   PenLine,
@@ -20,6 +21,8 @@ import {
   Search,
   X,
 } from 'lucide-react'
+import { WikiView, WikiDialog } from './Wiki.jsx'
+import AddSource from './AddSource.jsx'
 import Reader from './Reader.jsx'
 import './style.css'
 
@@ -30,6 +33,39 @@ const blank = { claim: '', reason: '', test: '' }
 
 function App() {
   const [vault, setVault] = useState(null)
+  const [wiki, setWiki] = useState({ pages: [], history: [] })
+  const [building, setBuilding] = useState(false)
+  const [shared, setShared] = useState(null)
+  const [updated, setUpdated] = useState(false)
+  function showWiki(data) {
+    setWiki(data)
+    setMode('wiki')
+    setBuilding(false)
+    setUpdated(false)
+  }
+  function build() {
+    move(async () => setBuilding(true))
+  }
+  useEffect(
+    () =>
+      api.listen(async (status) => {
+        setShared(null)
+        setBuilding(false)
+        if (status === 'expired') {
+          setError('Agent sharing expired. Start a new update to share again.')
+          return
+        }
+        try {
+          const result = await api.wiki()
+          setWiki(result)
+          setUpdated(true)
+        } catch (e) {
+          report(e)
+        }
+      }),
+    [],
+  )
+  const [adding, setAdding] = useState(false)
   const [source, setSource] = useState(null)
   const [error, setError] = useState('')
   const [positionError, setPositionError] = useState('')
@@ -198,6 +234,9 @@ function App() {
     move(async () => {
       const info = await api[method]()
       if (!info) return
+      setShared(null)
+      setUpdated(false)
+      setWiki({ pages: [], history: [] })
       setQuery('')
       await openReading(
         info,
@@ -206,12 +245,15 @@ function App() {
     })
   }
   function addSource() {
-    move(async () => {
-      const result = await api.import()
-      if (!result) return
-      setQuery('')
-      await openReading(result.info, result.name)
-    })
+    if (!moving.current) setAdding(true)
+  }
+  async function importItem(method, item) {
+    if (!(await flush())) throw Error('Resolve your unsaved note before switching sources.')
+    const result = await api[method](item)
+    if (!result) return
+    setQuery('')
+    await openReading(result.info, result.name)
+    setAdding(false)
   }
   async function reload() {
     if (!(await api.discard())) return
@@ -222,14 +264,16 @@ function App() {
     if (moving.current) return
     const input = writer.current
     const pageLink = source.pdf ? '#page=' + page : ''
-    const ref =
-      '[Source' +
-      (source.pdf ? ', p. ' + page : '') +
-      '](../Sources/' +
-      encodeURIComponent(source.name).replaceAll('(', '%28').replaceAll(')', '%29') +
-      pageLink +
-      ')'
-    input.setRangeText(ref, input.selectionEnd, input.selectionEnd, 'end')
+    const ref = source.web
+      ? '[Original](<' + source.web.url + '>)'
+      : '[Source' +
+        (source.pdf ? ', p. ' + page : '') +
+        '](../Sources/' +
+        encodeURIComponent(source.name).replaceAll('(', '%28').replaceAll(')', '%29') +
+        pageLink +
+        ')'
+    const prefix = input.selectionEnd && !/\s/.test(input.value[input.selectionEnd - 1]) ? ' ' : ''
+    input.setRangeText(prefix + ref, input.selectionEnd, input.selectionEnd, 'end')
     changeNote(input.value)
     input.focus()
   }
@@ -328,11 +372,20 @@ function App() {
         <button title="Toggle library" onClick={() => setSidebar(!showSidebar)}>
           <PanelLeft />
         </button>
-        <span>{mode === 'all' ? 'Positions' : source ? title(source.name) : 'Library'}</span>
+        <span>
+          {mode === 'wiki'
+            ? 'Wiki'
+            : mode === 'all'
+              ? 'Positions'
+              : source
+                ? title(source.name)
+                : 'Library'}
+        </span>
         <button
           title="Refresh library"
           onClick={() =>
             move(async () => {
+              if (mode === 'wiki') return showWiki(await api.wiki())
               const updated = await api.list()
               await openReading(
                 updated,
@@ -375,6 +428,13 @@ function App() {
         >
           <Bookmark />
           Positions<span>{vault?.positions.length}</span>
+        </button>
+        <button
+          className={'nav wikiNav ' + (mode === 'wiki' ? 'active' : '')}
+          onClick={() => move(async () => showWiki(await api.wiki()))}
+        >
+          <Network />
+          Wiki<span>{shared ? 'Sharing…' : updated ? 'Updated' : null}</span>
         </button>
         <div className="search">
           <Search />
@@ -460,7 +520,23 @@ function App() {
             )}
           </div>
         )}
-        {mode === 'all' ? (
+        {mode === 'wiki' ? (
+          <WikiView
+            data={wiki}
+            refresh={showWiki}
+            report={report}
+            source={source}
+            build={build}
+            shared={shared}
+            open={(entry) =>
+              move(async () => {
+                const info = await api.list()
+                await openReading(info, entry.name)
+                setPage(entry.page)
+              })
+            }
+          />
+        ) : mode === 'all' ? (
           <div className="all">
             <div className="overview">
               <button onClick={() => setMode('read')}>
@@ -476,8 +552,7 @@ function App() {
             <BookOpen />
             <h2>Bring in a reading</h2>
             <p>
-              Choose a PDF, Markdown or text file. A copy goes into Reconsider/Sources in this
-              vault.
+              Paste a link or choose a PDF, Markdown or text file. Your source stays in this vault.
             </p>
             <button className="primary" onClick={addSource}>
               Add source
@@ -489,19 +564,27 @@ function App() {
               <div className="toolbar">
                 <div className="row">
                   <BookOpen />
-                  Source
+                  <span>
+                    {source.web
+                      ? source.web.kind
+                      : source.pdf
+                        ? 'PDF'
+                        : source.name.toLowerCase().endsWith('.md')
+                          ? 'Markdown'
+                          : 'Text'}
+                  </span>
                 </div>
-                <span>
-                  {source.pdf
-                    ? 'PDF'
-                    : source.name.toLowerCase().endsWith('.md')
-                      ? 'Markdown'
-                      : 'Text'}
-                </span>
+                <button className="wikiAction" onClick={build}>
+                  <Network />
+                  {shared ? 'Sharing…' : 'Update wiki'}
+                </button>
               </div>
               <Reader
                 key={vault.folder + source.name}
                 source={source}
+                update={(data) =>
+                  setSource((old) => (old?.name === source.name ? { ...old, ...data } : old))
+                }
                 sample={vault.demo && source.name === vault.sample}
                 page={page}
                 setPage={setPage}
@@ -585,6 +668,17 @@ function App() {
           </div>
         )}
       </main>
+      {building && (
+        <WikiDialog
+          vault={vault}
+          source={source}
+          close={() => setBuilding(false)}
+          refresh={showWiki}
+          shared={shared}
+          setShared={setShared}
+        />
+      )}
+      {adding && <AddSource close={() => setAdding(false)} open={importItem} />}
       <dialog ref={dialog}>
         <form onSubmit={savePosition}>
           <div className="row">

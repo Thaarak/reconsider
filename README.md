@@ -6,7 +6,9 @@ Read a paper, explain it in your own words and record what would change your min
 
 ![Reading room with a fictional field study and a personal note](docs/reading-room.png)
 
-## Try phase 1
+## Try phase 2
+
+Start with the [walkthrough](docs/PHASE-2.md). Import links, watch supported media, write beside the source and build a cited Markdown wiki. The sample includes a prewritten example that works offline.
 
 Use Node 24.15+ and npm. The desktop app has been tested locally on macOS with Apple silicon.
 
@@ -18,20 +20,22 @@ npm start
 1. Open the sample vault. Read the fictional field study on the left and edit the note on the right. Drag the divider to resize either pane.
 2. Select a sentence in the note and click **Save position**. Add your reasoning and what would change your mind. The second save button commits a dated Markdown snapshot.
 3. Select **Positions** in the sidebar, then follow the source link back to the reading.
-4. Choose **Sample vault → Choose vault folder** at the bottom left to work in an existing Obsidian vault or a new local folder. Use **Add source** to copy in a PDF, text file or Markdown file up to 50 MB. Use **Cite** to insert a relative Markdown link, including the page for PDFs.
+4. Choose **Sample vault → Choose vault folder** at the bottom left to work in an existing Obsidian vault or a new local folder. Use **Add source** to paste a web link or choose a local PDF, text file or Markdown file up to 50 MB. Use **Cite** to insert a relative Markdown link, including the page for PDFs.
 5. Open **Show notes folder** from the same menu to inspect your files. When you return from another editor, Reconsider reloads the current clean note. If another editor saved over a note you were changing, copy your draft before choosing **Reload disk version**.
+6. Choose **Update wiki**. Try the offline example on the dawn chorus, connect an existing agent over MCP or use a provider API. Open **Wiki → History** to undo.
 
 ### What goes into a vault
 
 - `Reconsider/Sources/` holds the copies you import. The library lists supported files directly in this folder.
 - `Reconsider/Notes/` holds your Markdown, named from the source title and extension. Keep source filenames stable to retain their note associations.
 - `Reconsider/Positions/` holds dated statements in your words. Each one links to its source.
+- `Reconsider/Wiki/` holds generated topic pages, an index and local revision history.
 
-The first phase uses a simple Markdown text editor and basic reading view. PDF pages render one at a time. Try this on a local filesystem that supports hard links. Simultaneous writes from different apps can still race, so avoid editing the same note at precisely the same time. The app uses local files and has no AI dependency.
+The app uses a simple Markdown text editor and basic reading view. PDF pages render one at a time. Try this on a local filesystem that supports hard links. Simultaneous writes from different apps can still race, so avoid editing the same note at precisely the same time. The app uses local files and has no AI dependency.
 
-Run `npm test` for the vault checks. Use `npm run package` to create a development build in `release/`. Distribution signing and notarization are separate steps.
+Run `npm test` for the import, vault, wiki, provider and MCP checks. Run `npm run test:desktop` in a graphical session for a local smoke test. Use `npm run package` to create a development build in `release/`. Distribution signing and notarization are separate steps.
 
-The upcoming wiki, MCP and direct API connections, debates, and review views are described in the [roadmap](docs/ROADMAP.md).
+See the [roadmap](docs/ROADMAP.md) for debates, recall and revisiting positions.
 
 ## Principles
 

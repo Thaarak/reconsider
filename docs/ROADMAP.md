@@ -30,7 +30,12 @@ Open a stand-alone desktop app. Try a fictional reading, bring in a PDF or text 
 
 **Review** — Can you comfortably take a real note? Is it easy to record a position without interrupting the reading? Can you open both files in Obsidian?
 
-### 2. Wiki and AI connections
+### 2. Bring in a source and build the wiki
+
+Move everyday web reading into this review. Add source should accept a file or a link. Preview article or post text, keep a readable local copy and a link to the original, or load supported video and podcast players beside the same editor. Allow readers to paste inaccessible text or transcripts. A playable embed provides no evidence for the wiki until there is source text. Keep the file list and note editor available during playback.
+
+**Source review** — Can you paste a link from your browser, check what was captured, take a note and find it again in Obsidian? Try a blocked article and a video without a transcript.
+
 
 Offer the two connection choices together. An MCP server lets a reader's existing agent request selected passages and submit wiki updates. A direct connection uses the reader's provider API credentials for in-app interactions. Support OpenAI, Anthropic and Gemini through the same set of operations. Keep model choice explicit, show which data leaves the machine, and store credentials outside the vault. Agent-driven work can run when the agent is connected and invoked. An embedded chat or autonomous background job needs a supported runtime.
 
@@ -52,7 +57,7 @@ Retrieve earlier positions whose stated tests might match a new source. Explain 
 
 ### 5. Other sources and exploration
 
-Add timestamped video notes, transcript support where available, article capture, portable source links, and access to existing notes in user-selected folders. Add distinct personal and wiki graphs with topic, evidence and review overlays. Explore blind spots only when there is enough history to show concrete examples.
+Expand timestamp support, explore automatic transcript import where permitted, richer article formatting, and access to existing notes in user-selected folders. Add distinct personal and wiki graphs with topic, evidence and review overlays. Explore blind spots only when there is enough history to show concrete examples.
 
 **Review** — Do the graphs and resurfaced questions help the reader find something they would otherwise miss?
 

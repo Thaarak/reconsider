@@ -61,3 +61,21 @@ Compared with last year’s exam period, entries rose 12% at East and 10% at Wes
 }
 
 module.exports = { seedDemo, name }
+
+// A deterministic walkthrough that exercises the same validation as a model response.
+module.exports.walkthrough = [
+  {
+    topic: 'Dawn chorus',
+    summary:
+      'In this fictional study, the city chorus started 30 minutes earlier than the woodland chorus.',
+    quote: 'Woodland 12 min Parkland 24 min City center 42 min',
+    page: 1,
+  },
+  {
+    topic: 'Light and traffic noise',
+    summary:
+      'The observations leave two explanations open. Brighter streets also had more traffic, so this comparison cannot isolate the effects.',
+    quote: 'The recordings alone cannot isolate the effects of light and noise.',
+    page: 1,
+  },
+]
