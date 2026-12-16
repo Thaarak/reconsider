@@ -3,6 +3,7 @@ const net = require('node:net')
 const path = require('node:path')
 const { randomBytes } = require('node:crypto')
 const { instruction } = require('./ai.cjs')
+const study = require('./study.cjs')
 const wiki = require('./wiki.cjs')
 
 // Only listen during an explicit share. The stdio adapter reads a new local
@@ -52,7 +53,18 @@ async function share(file, vault, task, notify, expiry = 30 * 60 * 1000) {
     channel(socket, (message) => {
       if (!active || message.token !== token) throw Error('No active permission.')
       let result
-      if (message.action === 'read') result = { id: task.id, instruction, ...task.packet }
+      if (task.kind === 'study') {
+        if (message.action === 'read_study')
+          result = { id: task.id, instruction: task.instruction, ...task.packet }
+        else if (message.args?.id !== task.id) throw Error('Unknown or expired study request.')
+        else if (message.action === 'search_wiki') result = study.search(task, message.args.query)
+        else if (message.action === 'submit_turn') {
+          const reply = study.check(vault, task, message.args.reply)
+          result = { accepted: true }
+          close()
+          notify({ type: 'study', reply })
+        } else throw Error('This share is for study only.')
+      } else if (message.action === 'read') result = { id: task.id, instruction, ...task.packet }
       else if (message.action === 'submit' && message.args?.id === task.id) {
         const updated = wiki.publish(vault, task, message.args.claims, 'MCP agent')
         result = { saved: updated.history[0].titles }

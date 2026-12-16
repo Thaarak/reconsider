@@ -43,13 +43,15 @@ Add a source to a topic. Let the chosen model create or update the wiki and link
 
 **Review** — Run the same example through either connection. Can you trace the changes and restore an earlier wiki? Can a reader use their existing agent without entering a provider key in Reconsider?
 
-### 3. Recall and debate
+### 3. Vault integration, wiki questions, recall and debate
+
+Bring the editor, graph and coding agent connection forward. Open existing vault notes in place, make explicit links, explore personal and wiki connections separately and offer native editing through Obsidian. Keep the agent connection test independent of paid model calls. For a wiki question, retrieve previous cited evidence across readings and let the agent search it for one turn. Verify returned excerpts before showing the answer. Keep Positions optional.
 
 Hide the source and note for an optional recall attempt. Reveal the relevant passage afterward. Offer one short challenge or a longer discussion. Start with devil's advocate, Socratic questions and peer review. The AI can concede and the reader can ask for evidence. Only readers write their closing positions.
 
 **Review** — Does the reader contribute the reasoning? Can they apply the idea to a fresh example several days later?
 
-### 4. Revisit a position
+### 4. Revisit a position (proposal pending review)
 
 Retrieve earlier positions whose stated tests might match a new source. Explain the match with both passages, include evidence from related wiki pages, and let the reader dismiss weak matches. Capture a fresh view before revealing the prior one. Preserve a dated history including decisions to keep the same view.
 
@@ -57,7 +59,7 @@ Retrieve earlier positions whose stated tests might match a new source. Explain 
 
 ### 5. Other sources and exploration
 
-Expand timestamp support, explore automatic transcript import where permitted, richer article formatting, and access to existing notes in user-selected folders. Add distinct personal and wiki graphs with topic, evidence and review overlays. Explore blind spots only when there is enough history to show concrete examples.
+Expand timestamp support, explore automatic transcript import where permitted, richer article formatting and finer folder controls. Explore evidence and review overlays for the existing graphs. Explore blind spots only when there is enough history to show concrete examples.
 
 **Review** — Do the graphs and resurfaced questions help the reader find something they would otherwise miss?
 

@@ -1,11 +1,14 @@
-const { app, BrowserWindow, dialog, ipcMain, shell, Menu, clipboard } = require('electron')
+const { app, BrowserWindow, dialog, ipcMain, shell, Menu, clipboard, screen } = require('electron')
 const fs = require('node:fs')
 const path = require('node:path')
-const { Vault, readText } = require('./vault.cjs')
+const { Vault } = require('./vault.cjs')
 const web = require('./web.cjs')
+const notes = require('./notes.cjs')
 const wiki = require('./wiki.cjs')
 const bridge = require('./bridge.cjs')
-const { generate } = require('./ai.cjs')
+const study = require('./study.cjs')
+const agent = require('./agent.cjs')
+const { generate, request } = require('./ai.cjs')
 const sample = require('./sample.cjs')
 
 app.setName('Reconsider')
@@ -23,6 +26,8 @@ app.on('before-quit', stopSharing)
 function describe() {
   return {
     folder: vault.root,
+    obsidian: fs.existsSync(path.join(vault.root, '.obsidian')),
+    graph: notes.index(vault),
     demo: vault.root === demo,
     sources: vault.sources(),
     positions: vault.positions(),
@@ -59,7 +64,55 @@ register('undo', (at) => {
   return wiki.undo(vault, at)
 })
 register('stopSharing', stopSharing)
-register('connection', () => ({ config: bridge.config(bridgeFile), shared: shared?.name }))
+register('connection', async () => ({
+  config: bridge.config(bridgeFile),
+  shared: shared?.name,
+  status: await agent.inspect(bridgeFile),
+  prompt: agent.wikiPrompt,
+  studyPrompt: agent.studyPrompt,
+}))
+register('verifyAgent', () => agent.verify(bridgeFile))
+register('connectAgent', async () => {
+  const choice = await dialog.showMessageBox(win, {
+    type: 'question',
+    message: 'Add Reconsider to Codex?',
+    detail:
+      'Registers this app as a local MCP server in your Codex configuration. No reading is shared. Restart Codex after adding it.',
+    buttons: ['Cancel', 'Connect Codex'],
+    cancelId: 0,
+    defaultId: 1,
+  })
+  if (choice.response === 1) await agent.connect(bridgeFile)
+  return agent.inspect(bridgeFile)
+})
+register('openAgent', async () => {
+  if (!shared) throw Error('Start sharing first.')
+  if ((await agent.inspect(bridgeFile)) !== 'configured')
+    throw Error('Connect Codex first or copy the prompt into your agent.')
+  return shell.openExternal(agent.link(shared.study))
+})
+register('recall', (root, name, pdf) => wiki.excerpt(current(root), name, pdf).pages)
+register('savePractice', (root, payload) => study.save(current(root), payload))
+register('study', async (root, data, options) => {
+  if (root !== vault.root || working || shared)
+    throw Error('Finish the other request before starting this turn.')
+  working = true
+  try {
+    const task = study.prepare(vault, data)
+    if (options.provider === 'MCP') {
+      const close = await bridge.share(bridgeFile, vault, task, (status) => {
+        shared = null
+        if (win && !win.isDestroyed()) win.webContents.send('studyResult', status)
+      })
+      shared = { name: 'Study', study: true, close }
+      return { sharing: true }
+    }
+    const raw = await request(task.packet, options, task.instruction)
+    return { reply: study.check(vault, task, raw) }
+  } finally {
+    working = false
+  }
+})
 register('updateWiki', async (root, name, pdf, options) => {
   if (root !== vault.root || working || shared)
     throw Error('Stop the current update or reopen the source.')
@@ -84,9 +137,36 @@ register('updateWiki', async (root, name, pdf, options) => {
   }
 })
 register('list', describe)
+function current(root) {
+  if (root !== vault.root) throw Error('Vault changed. Reopen the note.')
+  return vault
+}
+register('graph', (root) => notes.index(current(root)))
+register('readNote', (root, rel) => notes.read(current(root), rel))
+register('writeNote', (root, rel, text, before) => notes.save(current(root), rel, text, before))
+register('createNote', (root, title) => notes.create(current(root), title))
+let bounds
+register('native', async (root, rel, pair) => {
+  const url = notes.uri(current(root), rel, 'window')
+  await shell.openExternal(url)
+  if (pair && !bounds && !win.isFullScreen() && !win.isMaximized()) {
+    bounds = win.getBounds()
+    const area = screen.getDisplayMatching(bounds).workArea
+    win.setMinimumSize(450, 500)
+    win.setBounds({ ...area, width: Math.floor(area.width * 0.52) })
+    return true
+  }
+  return false
+})
+register('unpair', () => {
+  if (!bounds) return
+  win.setMinimumSize(920, 620)
+  win.setBounds(bounds)
+  bounds = null
+})
 register('open', (name) => {
   const source = vault.open(name)
-  return { ...source, web: web.parseWeb(source.body) }
+  return { ...source, noteId: notes.readingPath(vault, name), web: web.parseWeb(source.body) }
 })
 register('preview', web.preview)
 register('copy', (value) => clipboard.writeText(value))
@@ -99,10 +179,6 @@ register('original', (name) => {
   const item = web.parseWeb(vault.open(name).body)
   if (!item) throw Error('Link unavailable.')
   return shell.openExternal(item.url)
-})
-register('save', (root, name, text, previous) => {
-  if (root !== vault.root) throw Error('The workspace changed.')
-  vault.saveNote(name, text, previous)
 })
 register('position', (root, name, data) => {
   if (vault.root !== root) throw Error('The workspace changed.')
@@ -130,7 +206,6 @@ register('import', async () => {
   const name = vault.importSource(picked.filePaths[0])
   return { info: describe(), name }
 })
-register('check', (name) => readText(vault.notePath(name)))
 register('discard', async () => {
   const result = await dialog.showMessageBox(win, {
     message: 'Reload the version on disk and discard your local draft?',

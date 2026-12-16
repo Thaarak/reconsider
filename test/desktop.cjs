@@ -39,6 +39,14 @@ app.on('browser-window-created', (_, window) => {
       await wait('!!document.querySelector(".wikiAction")')
       await click('.add')
       await click('.importDialog button')
+      await click('.practiceButton')
+      await type('.practice textarea', 'Light and traffic are both possible causes.')
+      await click('.reveal')
+      await wait('!!document.querySelector(".recallText")')
+      await click('.rate button:nth-child(2)')
+      await click('.practiceFoot button')
+      await wait('document.querySelector(".practiceFoot").innerText.includes("Saved")')
+      await click('.practiceTitle button')
       await click('.wikiAction')
       await click('.sampleButton')
       await wait('!!document.querySelector(".evidence")')
@@ -46,9 +54,29 @@ app.on('browser-window-created', (_, window) => {
       await js('window.confirm=()=>true;true')
       await click('.history button')
       await wait('!!document.querySelector(".wikiEmpty")')
+      fs.writeFileSync(path.join(root, 'Ecology.md'), '[[Field notes]]')
+      fs.writeFileSync(path.join(root, 'Field notes.md'), 'My observation')
       dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [root] })
       await click('.vault .nav')
       await click('.menu button')
+      await wait('document.querySelectorAll(".map circle").length===2')
+      await js(
+        'document.querySelector(".map g[data-node]").dispatchEvent(new MouseEvent("click",{bubbles:true}))',
+      )
+      await wait('!!document.querySelector(".notePreview .internal")')
+      await click('.notePreview .internal')
+      await wait('document.querySelector(".notePreview").innerText.includes("My observation")')
+      await click('.noteMeta button[title="Edit Markdown"]')
+      await type('.editor textarea', 'A new connection [[Eco')
+      await wait('!!document.querySelector(".completions button")')
+      await js(
+        'document.querySelector(".completions button").dispatchEvent(new MouseEvent("mousedown",{bubbles:true}))',
+      )
+      await wait('document.querySelector(".noteMeta").innerText.includes("Saved")')
+      assert.equal(
+        fs.readFileSync(path.join(root, 'Field notes.md'), 'utf8'),
+        'A new connection [[Ecology]]',
+      )
       const pdf = path.join(base, 'Paper.pdf')
       fs.writeFileSync(pdf, await web.printToPDF({}))
       dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [pdf] })
