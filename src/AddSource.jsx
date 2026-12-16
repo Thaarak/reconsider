@@ -9,6 +9,7 @@ export default function AddSource({ close, open }) {
   const [busy, setBusy] = useState(false)
   useEffect(() => {
     ref.current.showModal()
+    ref.current.querySelector('input')?.focus()
   }, [])
   const media = item && (item.embed || item.kind === 'Audio')
   async function run(fn) {
@@ -116,7 +117,9 @@ export default function AddSource({ close, open }) {
               {media
                 ? 'Load the player in the reading pane. Some publishers restrict playback.'
                 : item.text.trim()
-                  ? 'Check the excerpt for omissions. Only this text and the link will be saved.'
+                  ? item.kind === 'X post'
+                    ? 'X may shorten long posts or omit threads. Check the text against the original.'
+                    : 'Check the excerpt for omissions. Only this text and the link will be saved.'
                   : 'No text captured. Paste the source above or save the link for notes.'}
             </p>
             <div className="row">

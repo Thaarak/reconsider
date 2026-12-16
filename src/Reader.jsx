@@ -97,9 +97,11 @@ function StudyFigure({ lines }) {
   )
 }
 
-export default function Reader({ source, sample, page, setPage }) {
+export default function Reader({ source, sample, page, setPage, update }) {
   const [playing, setPlaying] = useState(false)
   const [error, setError] = useState('')
+  const [loaded, setLoaded] = useState(false)
+  const [draft, setDraft] = useState(null)
   const web = source.web
   const media = web && (web.embed || web.kind === 'Audio')
   if (source.pdf) return <PdfPage body={source.body} page={page} setPage={setPage} />
@@ -120,6 +122,9 @@ export default function Reader({ source, sample, page, setPage }) {
       {error && <p className="error">{error}</p>}
       {media && (
         <div className="player">
+          {web.embed && playing && !loaded && (
+            <span className="loadingPlayer">Loading {web.kind}…</span>
+          )}
           {!playing ? (
             <button onClick={() => setPlaying(true)}>
               <Play />
@@ -127,6 +132,7 @@ export default function Reader({ source, sample, page, setPage }) {
             </button>
           ) : web.embed ? (
             <iframe
+              onLoad={() => setLoaded(true)}
               title={web.title}
               sandbox="allow-scripts allow-same-origin allow-presentation"
               allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
@@ -153,6 +159,45 @@ export default function Reader({ source, sample, page, setPage }) {
               : 'No readable text saved. Use Open original to view the page.'}
           </p>
         )}
+        {web &&
+          !web.text &&
+          (draft === null ? (
+            <button className="soft attach" onClick={() => setDraft('')}>
+              {media ? 'Add transcript' : 'Paste source text'}
+            </button>
+          ) : (
+            <form
+              className="attach"
+              onSubmit={async (e) => {
+                e.preventDefault()
+                try {
+                  const data = await window.workspace.addText(source.name, source.body, draft)
+                  update(data)
+                  setError('')
+                  setDraft(null)
+                } catch (e) {
+                  setError(e.message)
+                }
+              }}
+            >
+              <textarea
+                aria-label="Original text"
+                rows="5"
+                placeholder="Paste the original text here…"
+                value={draft}
+                maxLength={500000}
+                onChange={(e) => setDraft(e.target.value)}
+              />
+              <div className="row">
+                <button className="primary" disabled={!draft.trim()}>
+                  Save to source
+                </button>
+                <button type="button" onClick={() => setDraft(null)}>
+                  Cancel
+                </button>
+              </div>
+            </form>
+          ))}
         {blocks.map((block, index) => {
           if (sample && /^Woodland  12 min/.test(block))
             return <StudyFigure lines={block} key={index} />
@@ -170,4 +215,35 @@ export default function Reader({ source, sample, page, setPage }) {
       </article>
     </div>
   )
+}
+
+// Extract in the sandboxed renderer using the same PDF engine as the reader.
+export async function extractPdf(body) {
+  const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', body)), (b) =>
+    b.toString(16).padStart(2, '0'),
+  ).join('')
+  const task = pdfjs.getDocument({ data: new Uint8Array(body), isEvalSupported: false })
+  try {
+    const doc = await task.promise
+    const pages = []
+    let length = 0
+    for (let i = 1; i <= doc.numPages; i++) {
+      const page = await doc.getPage(i)
+      const content = await page.getTextContent()
+      const text = content.items
+        .map((item) => item.str)
+        .join(' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+      if ((length += text.length) > 120000)
+        throw Error(
+          'This PDF exceeds 120,000 characters. Import a shorter excerpt for this preview.',
+        )
+      pages.push(text)
+      page.cleanup()
+    }
+    return { pages, hash }
+  } finally {
+    await task.destroy()
+  }
 }

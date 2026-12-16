@@ -1,0 +1,117 @@
+const { app, dialog } = require('electron')
+const path = require('node:path')
+const fs = require('node:fs')
+const assert = require('node:assert/strict')
+const base = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'reconsider-ui-'))
+const root = path.join(base, 'vault')
+fs.mkdirSync(root)
+app.setPath('userData', base)
+const delay = (t) => new Promise((resolve) => setTimeout(resolve, t))
+app.on('browser-window-created', (_, window) => {
+  const web = window.webContents
+  web.once('did-finish-load', async () => {
+    const js = (code) => web.executeJavaScript(code)
+    const click = async (selector) => {
+      await js("document.querySelector('" + selector + "').click()")
+      await delay(180)
+    }
+    const wait = async (test) => {
+      for (let i = 0; i < 100; i++) {
+        if (await js(test)) return
+        await delay(210)
+      }
+      throw Error('Timeout: ' + test)
+    }
+    const type = async (selector, value) =>
+      js(
+        `(()=>{const el=document.querySelector('${selector}');Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el),'value').set.call(el,${JSON.stringify(value)});el.dispatchEvent(new Event('input',{bubbles:true}))})()`,
+      )
+    const link = async (url) => {
+      await click('.add')
+      await type('.importDialog input', url)
+      await delay(180)
+      await click('.importDialog .wide')
+      await wait('!!document.querySelector(".importDialog textarea")')
+      await click('.importDialog .primary')
+      await wait('!document.querySelector(".importDialog")')
+    }
+    try {
+      await wait('!!document.querySelector(".wikiAction")')
+      await click('.add')
+      await click('.importDialog button')
+      await click('.wikiAction')
+      await click('.sampleButton')
+      await wait('!!document.querySelector(".evidence")')
+      await click('.topicList button:last-child')
+      await js('window.confirm=()=>true;true')
+      await click('.history button')
+      await wait('!!document.querySelector(".wikiEmpty")')
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [root] })
+      await click('.vault .nav')
+      await click('.menu button')
+      const pdf = path.join(base, 'Paper.pdf')
+      fs.writeFileSync(pdf, await web.printToPDF({}))
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [pdf] })
+      await click('.add')
+      await click('.upload')
+      await wait('!!document.querySelector("canvas")')
+      await click('.foot button')
+      await wait('document.querySelector(".noteMeta").innerText.includes("Saved")')
+      assert.match(
+        fs.readFileSync(path.join(root, 'Reconsider/Notes/Paper (pdf notes).md'), 'utf8'),
+        /page=1/,
+      )
+      await click('.wikiAction')
+      await click('.wikiDialog .primary')
+      await wait('!!document.querySelector(".promptBox")')
+      const request = require('../desktop/bridge.cjs').request
+      const file = path.join(base, 'agent-connection.json')
+      const packet = await request(file, 'read')
+      console.log('pdf text length', packet.pages[0].text.length)
+      await request(file, 'submit', {
+        id: packet.id,
+        claims: [
+          {
+            quote: packet.pages[0].text.slice(0, 35),
+            page: 1,
+            topic: 'Reading',
+            summary: 'The reading room',
+          },
+        ],
+      })
+      await wait('!document.querySelector(".wikiDialog")')
+      await click('.wikiNav')
+      await click('.evidence button')
+      await wait('!!document.querySelector("canvas")')
+      await link('https://example.org/article')
+      await wait('document.querySelector("article").innerText.includes("Example passage")')
+      await type('.editor textarea', 'My notes on the article.')
+      await click('.foot button')
+      await wait('document.querySelector(".noteMeta").innerText.includes("Saved")')
+      assert.match(await js('document.querySelector(".editor textarea").value'), /example.org/)
+      await link('https://example.org/episode.mp3')
+      await click('button.attach')
+      await type('form.attach textarea', 'A transcript added later.')
+      await click('form.attach button')
+      await wait(
+        'document.querySelector("article").innerText.includes("A transcript added later.")',
+      )
+
+      console.log('Pass')
+      app.exit(0)
+    } catch (err) {
+      console.log(err)
+      console.log(await js('document.body.innerText.slice(-1300)'))
+      app.exit(1)
+    }
+  })
+})
+// Stub only the preview fetch. The import, reader, vault and wiki all run locally.
+const webSource = require('../desktop/web.cjs')
+webSource.preview = (raw) => ({
+  ...webSource.classify(raw),
+  title: raw.endsWith('mp3') ? 'Episode' : 'Example',
+  text: raw.endsWith('mp3') ? '' : 'Example passage',
+})
+app.on('quit', () => fs.rmSync(base, { recursive: true, force: true }))
+require('../desktop/main.cjs')

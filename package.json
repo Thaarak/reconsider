@@ -10,7 +10,8 @@
     "build": "vite build --base ./",
     "start": "npm run build && electron .",
     "test": "node --test test/*.test.cjs",
-    "package": "npm run build && electron-packager . Reconsider --app-bundle-id=io.github.thaarak.reconsider --out=release --overwrite --ignore='^/(src|test|docs|release|index.html|README.md)($|/)'"
+    "package": "npm run build && electron-packager . Reconsider --app-bundle-id=io.github.thaarak.reconsider --out=release --overwrite --ignore='^/(src|test|docs|release|index.html|README.md)($|/)'",
+    "test:desktop": "npm run build && electron test/desktop.cjs"
   },
   "devDependencies": {
     "@electron/packager": "^20.3.1",

@@ -65,3 +65,21 @@ test('reimporting the same preview keeps notes and avoids a duplicate, changed t
   assert.notEqual(saveWeb(vault, { ...data, text: 'A different passage.' }), name)
   assert.equal(vault.open(name).note, 'A human note.')
 })
+
+test('attach a transcript after saving a link without replacing a note or a later edit', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'media-'))
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }))
+  const vault = new Vault(root)
+  const { addText } = require('../desktop/web.cjs')
+  const { prepare } = require('../desktop/wiki.cjs')
+  const name = saveWeb(vault, { title: 'Lecture', url: 'https://youtu.be/aircAruvnKk', text: '' })
+  const original = vault.open(name).body
+  vault.saveNote(name, 'Personal writing', null)
+  assert.throws(() => prepare(vault, name), /No source text/)
+  addText(vault, name, original, 'The lecture transcript.')
+  assert.throws(() => addText(vault, name, original, 'Replace text'), /changed/)
+  assert.equal(vault.open(name).note, 'Personal writing')
+  assert.deepEqual(prepare(vault, name).packet.pages, [
+    { page: 1, text: 'The lecture transcript.' },
+  ])
+})

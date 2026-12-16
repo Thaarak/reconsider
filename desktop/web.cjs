@@ -3,7 +3,7 @@ const https = require('node:https')
 const http = require('node:http')
 const path = require('node:path')
 const ip = require('ipaddr.js')
-const { readText, writeNew } = require('./vault.cjs')
+const { readText, writeNew, sourceName, replaceExisting } = require('./vault.cjs')
 
 function publicUrl(raw) {
   const url = new URL(raw)
@@ -151,16 +151,15 @@ function extract({ html, url, type = '' }) {
 }
 
 function cleanTitle(title) {
-  return Array.from(
+  const chars = Array.from(
     String(title || '')
       .replace(/[\\/<>:"|?*#\[\]\x00-\x1f]/g, ' ')
       .replace(/\s+/g, ' ')
       .trim()
       .replace(/^\.+/, ''),
-  )
-    .slice(0, 50)
-    .join('')
-    .trim()
+  ).slice(0, 120)
+  while (Buffer.byteLength(chars.join('')) > 185) chars.pop()
+  return chars.join('').trim()
 }
 
 async function preview(raw, fetchPage = download) {
@@ -233,4 +232,14 @@ function saveWeb(vault, { url, title, text }) {
   }
   throw Error('Choose a different title.')
 }
-module.exports = { preview, parseWeb, saveWeb, classify, extract, publicUrl }
+function addText(vault, name, original, text) {
+  const item = parseWeb(original)
+  if (!item || item.text || !text.trim() || text.length > 500000)
+    throw Error('Choose a link with no text and paste up to 500,000 characters.')
+  const file = path.join(vault.dir('Sources'), sourceName(name))
+  if (readText(file) !== original) throw Error('Source changed. Reopen it first.')
+  const body = original.trimEnd() + '\n\n' + text.trim() + '\n'
+  replaceExisting(file, body, original)
+  return { body, web: parseWeb(body) }
+}
+module.exports = { addText, preview, parseWeb, saveWeb, classify, extract, publicUrl }
