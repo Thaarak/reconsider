@@ -931,3 +931,491 @@ dialog select,
   position: sticky;
   top: 0;
 }
+.graph {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.graphHead,
+.graphFoot {
+  padding: 10px 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  height: 56px;
+  font-size: 13px;
+}
+.graphFoot {
+  height: 42px;
+  border-bottom: 0;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+  justify-content: center;
+  overflow: hidden;
+}
+.graphStage {
+  flex: 1;
+  position: relative;
+  min-height: 0;
+  display: flex;
+  background: radial-gradient(circle at center, #fff, #f6f6fc);
+}
+.graphFind,
+.mapTools,
+.localGraph {
+  position: absolute;
+  z-index: 2;
+}
+.graphFind {
+  left: 15px;
+  top: 15px;
+  max-width: 53%;
+  width: 210px;
+}
+.graphFind .search {
+  margin: 0;
+  background: #fffe;
+}
+.localGraph {
+  right: 14px;
+  top: 15px;
+  font-size: 12px;
+}
+.mapTools,
+.results,
+.completions {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  box-shadow: 0 6px 22px #22244d0c;
+  padding: 4px;
+}
+.mapTools {
+  right: 14px;
+  bottom: 16px;
+  display: flex;
+}
+.mapTools button {
+  padding: 6px;
+}
+.results button,
+.completions button {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  width: 100%;
+  font-size: 13px;
+  padding: 6px 9px;
+}
+.map {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  cursor: grab;
+  user-select: none;
+}
+.map line {
+  stroke: #c6c8de;
+  stroke-width: 1;
+  opacity: 0.64;
+}
+.map line.active {
+  stroke: #684fcb;
+  stroke-width: 2.3;
+  opacity: 1;
+}
+.map g[data-node] {
+  cursor: pointer;
+}
+.map circle {
+  fill: #948ac9;
+  stroke: white;
+  stroke-width: 1.6;
+}
+.map .near circle {
+  fill: #5143ab;
+}
+.map .focused circle {
+  fill: #e6844d;
+  stroke: #fde3cc;
+  stroke-width: 5;
+}
+.map text {
+  fill: #565675;
+  pointer-events: none;
+  stroke: #fbfbff;
+  stroke-width: 4px;
+  paint-order: stroke;
+}
+.map .focused text {
+  fill: var(--ink);
+  font-weight: 650;
+}
+.editor {
+  position: relative;
+  padding-top: 17px;
+}
+.editor h2 {
+  flex-shrink: 0;
+}
+.editor textarea {
+  margin: 12px 0;
+  min-height: 50px;
+}
+.noteMeta {
+  margin-bottom: 15px;
+  gap: 4px;
+}
+.noteMeta button,
+.noteLinks button {
+  font-size: 12px;
+  gap: 5px;
+  padding: 5px 6px;
+}
+.noteMeta svg {
+  color: inherit;
+}
+.noteMeta span {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.noteMeta .pickerButton {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  display: block;
+  text-overflow: ellipsis;
+  color: var(--violet);
+}
+.pickerButton svg {
+  vertical-align: middle;
+  margin-left: 5px;
+}
+.native {
+  color: var(--violet);
+}
+.noteLinks {
+  margin: 6px 0 0 -5px;
+  gap: 2px;
+  flex-wrap: wrap;
+  color: var(--muted);
+}
+.notePicker,
+.notePreview {
+  overflow: auto;
+  min-height: 0;
+  flex: 1;
+}
+.notePicker button {
+  display: block;
+  font-size: 13px;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.notePicker small {
+  display: block;
+  font-weight: 400;
+}
+.notePicker .returnNote {
+  display: flex;
+  color: var(--violet);
+}
+.notePreview {
+  font-size: 16px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  margin: 14px 0;
+}
+.notePreview * {
+  max-width: 100%;
+}
+.notePreview p,
+.notePreview h2,
+.notePreview h1 {
+  margin: 0 0 14px;
+}
+.notePreview h1,
+.notePreview h2 {
+  font-size: 21px;
+}
+.notePreview pre {
+  white-space: pre-wrap;
+}
+.notePreview .internal {
+  display: inline;
+  padding: 0;
+  color: var(--violet);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.linkShelf {
+  overflow: auto;
+  max-height: 128px;
+  background: #f8f8fc;
+  padding: 7px;
+  border-radius: 8px;
+}
+.linkShelf button {
+  color: var(--violet);
+  font-size: 13px;
+}
+.completions {
+  position: absolute;
+  bottom: 66px;
+  left: 18px;
+  right: 18px;
+  max-height: 50%;
+  overflow: auto;
+  padding: 10px;
+}
+.completions small {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+}
+.agentNav {
+  font-size: 13px;
+  margin-top: 6px;
+}
+.agentBox {
+  background: #faf9ff;
+  border: 1px solid #e5e1f4;
+  border-radius: 9px;
+  padding: 13px 15px;
+  margin: 15px 0;
+}
+dialog .agentBox .row:first-child {
+  font-size: 14px;
+  margin-bottom: 0;
+}
+.agentBox .setup {
+  margin: 12px 0 0;
+  padding: 10px 0 0;
+  font-size: 13px;
+}
+.agentBox small {
+  display: block;
+  margin: 6px 0;
+}
+.how li {
+  margin: 10px 0;
+}
+.promptBox {
+  max-height: unset;
+}
+.promptBox p {
+  margin: 8px 0;
+}
+.promptBox .primary {
+  margin: 0;
+  padding: 9px 15px;
+  font-size: 14px;
+}
+.agentPrompt {
+  padding: 6px 0;
+  font-size: 13px;
+}
+.practice {
+  width: min(710px, 95vw);
+  padding: 30px 35px;
+}
+.practice::backdrop {
+  background: #2423398f;
+}
+.hiddenReading::backdrop {
+  background: #f0eff8;
+}
+.practiceTitle {
+  margin-bottom: 7px;
+}
+.practiceModes {
+  margin: 18px 0;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+}
+.practice button {
+  margin: 0;
+  font-size: 13px;
+}
+.practice .practiceTitle button,
+.practice .actions button:last-child,
+.practice .route button,
+.practice .rate button:last-child,
+.practiceFoot button {
+  margin-left: auto;
+}
+.practice h2 {
+  font:
+    normal 26px/1.25 Georgia,
+    serif;
+  margin: 22px 0 16px;
+  letter-spacing: -0.4px;
+}
+.practice textarea {
+  font-size: 16px;
+  line-height: 1.6;
+  margin-bottom: 15px;
+  padding: 15px;
+}
+.practice .compare {
+  margin: 14px 0;
+  justify-content: space-between;
+}
+.practice .compare input {
+  width: 46%;
+  padding: 6px 10px;
+  font-size: 13px;
+  margin: 0;
+}
+.recallText,
+.discussion {
+  max-height: 29vh;
+  overflow: auto;
+  padding: 16px 19px;
+  border-radius: 8px;
+  background: #f7f7fc;
+  margin: 12px 0;
+  font:
+    17px/1.64 Georgia,
+    serif;
+  overflow-wrap: anywhere;
+}
+.practice p {
+  color: var(--ink);
+  margin: 5px 0 12px;
+}
+.practiceFoot {
+  margin-top: 20px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.practice .route select {
+  width: auto;
+  font-size: 13px;
+  margin: 0;
+}
+.practice .route label {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 400;
+}
+.practice .route input[type='checkbox'] {
+  margin: 0;
+  width: auto;
+  accent-color: var(--violet);
+}
+.scope {
+  display: block;
+  margin: 12px 0;
+}
+.turn {
+  font:
+    15px/1.55 -apple-system,
+    sans-serif;
+}
+.turn small {
+  font-weight: 600;
+  color: var(--violet);
+}
+.turn blockquote {
+  margin: 0 0 10px;
+  border-left: 2px solid #9381dc;
+  padding-left: 12px;
+  font-family: Georgia, serif;
+}
+.turn blockquote button {
+  color: var(--violet);
+  font:
+    13px -apple-system,
+    sans-serif;
+}
+.right {
+  container-type: inline-size;
+}
+@container (max-width:435px) {
+  .tabs {
+    padding: 0 6px;
+    gap: 0;
+  }
+  .tabs button {
+    padding: 6px;
+    gap: 4px;
+  }
+  .tabs button:last-child span {
+    display: none;
+  }
+  .noteMeta .native {
+    font-size: 0;
+    gap: 0;
+  }
+  .editor {
+    padding: 13px;
+  }
+  .foot span {
+    display: none;
+  }
+}
+@container (max-width:300px) {
+  .tabs button {
+    font-size: 11px;
+  }
+  .tabs svg {
+    display: none;
+  }
+  .tabs button:last-child svg {
+    display: block;
+  }
+  .editor h2 {
+    font-size: 20px;
+  }
+}
+.paired .layout {
+  display: flex;
+}
+.paired .left {
+  width: 100%;
+}
+.paired .right,
+.paired .grip {
+  display: none;
+}
+.paired .titlebar button {
+  flex-shrink: 0;
+  color: var(--violet);
+}
+.pairedHint {
+  text-align: center;
+  padding: 8px 10px;
+  background: #f4f1fc;
+}
+.map .nodeLabels text {
+  paint-order: stroke;
+  stroke-width: 5px;
+}
+.map .nodeLabels text.currentLabel {
+  fill: #272045;
+  font-weight: 700;
+}
+.agentPrompt {
+  overflow-wrap: anywhere;
+}
+@container (max-width:370px) {
+  .graphHead {
+    padding: 10px 7px;
+    gap: 5px;
+  }
+  .graphHead small {
+    font-size: 10px;
+  }
+  .graphHead .row {
+    gap: 0;
+  }
+}

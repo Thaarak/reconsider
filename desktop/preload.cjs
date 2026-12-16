@@ -1,6 +1,18 @@
 const { contextBridge, ipcRenderer } = require('electron')
 const api = { mac: process.platform === 'darwin' }
 for (const channel of [
+  'graph',
+  'readNote',
+  'writeNote',
+  'createNote',
+  'native',
+  'unpair',
+  'connectAgent',
+  'verifyAgent',
+  'openAgent',
+  'recall',
+  'study',
+  'savePractice',
   'wiki',
   'updateWiki',
   'undo',
@@ -9,7 +21,6 @@ for (const channel of [
   'wikiFolder',
   'list',
   'open',
-  'save',
   'position',
   'folder',
   'copy',
@@ -20,7 +31,6 @@ for (const channel of [
   'import',
   'connect',
   'demo',
-  'check',
   'discard',
 ]) {
   api[channel] = async (...args) => {
@@ -28,6 +38,11 @@ for (const channel of [
     if (result.error) throw new Error(result.error)
     return result.value
   }
+}
+api.onStudy = (fn) => {
+  const handler = (_, status) => fn(status)
+  ipcRenderer.on('studyResult', handler)
+  return () => ipcRenderer.removeListener('studyResult', handler)
 }
 api.listen = (fn) => {
   const handler = (_, status) => fn(status)

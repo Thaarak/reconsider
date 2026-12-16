@@ -173,7 +173,7 @@ function view(vault) {
   }
 }
 
-function prepare(vault, name, pdf) {
+function excerpt(vault, name, pdf) {
   const source = vault.open(name)
   const hash = digest(source.body)
   const web = parseWeb(source.body)
@@ -186,6 +186,10 @@ function prepare(vault, name, pdf) {
     throw Error(
       'This source exceeds 120,000 characters. Import a shorter excerpt for this preview.',
     )
+  return { hash, pages }
+}
+function prepare(vault, name, pdf) {
+  const { hash, pages } = excerpt(vault, name, pdf)
   const { events } = load(vault)
   const previous = events.findLast((e) => e.name === name)
   if (previous?.hash === hash) throw Error('This version of the source is already in the wiki.')
@@ -241,4 +245,4 @@ function undo(vault, at) {
   return commit(vault, state, state.events.slice(0, -1))
 }
 
-module.exports = { view, prepare, publish, undo, claims, digest }
+module.exports = { excerpt, view, prepare, publish, undo, claims, digest }

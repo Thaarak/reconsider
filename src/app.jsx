@@ -7,7 +7,9 @@ import {
   BookOpen,
   Check,
   ChevronDown,
-  CircleCheck,
+  Share2,
+  GraduationCap,
+  Plug,
   FileText,
   FolderOpen,
   FolderSync,
@@ -21,7 +23,10 @@ import {
   Search,
   X,
 } from 'lucide-react'
-import { WikiView, WikiDialog } from './Wiki.jsx'
+import { Graph } from './Graph.jsx'
+import { NoteEditor } from './Notes.jsx'
+import Practice from './Practice.jsx'
+import { AgentDialog, WikiView, WikiDialog } from './Wiki.jsx'
 import AddSource from './AddSource.jsx'
 import Reader from './Reader.jsx'
 import './style.css'
@@ -34,10 +39,21 @@ const blank = { claim: '', reason: '', test: '' }
 function App() {
   const [vault, setVault] = useState(null)
   const [wiki, setWiki] = useState({ pages: [], history: [] })
+  const [paired, setPaired] = useState(false)
+  const [practice, setPractice] = useState(null)
+  const [settings, setSettings] = useState(false)
+  function study(ask) {
+    if (shared) {
+      setError('Finish or stop the shared wiki update first.')
+      return
+    }
+    move(async () => setPractice({ ask }))
+  }
   const [building, setBuilding] = useState(false)
   const [shared, setShared] = useState(null)
   const [updated, setUpdated] = useState(false)
-  function showWiki(data) {
+  function showWiki(data, title = '') {
+    setWikiTitle(title)
     setWiki(data)
     setMode('wiki')
     setBuilding(false)
@@ -77,6 +93,9 @@ function App() {
   const [mode, setMode] = useState('read')
   const [menu, setMenu] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [noteId, setNoteId] = useState(null)
+  const [trail, setTrail] = useState([])
+  const [wikiTitle, setWikiTitle] = useState('')
   const [note, setNote] = useState('')
   const [draft, setDraft] = useState(blank)
   const writer = useRef(null)
@@ -102,18 +121,54 @@ function App() {
         issue = e.message
       }
     }
-    const text = data?.note ?? ''
-    session.current = data && { root: info.folder, name, text, previous: data.note }
     setVault(info)
     setSource(data)
     setPage(1)
-    setPanel('notes')
-    setNote(text)
-    setStatus(data?.note == null ? 'New note' : 'Saved')
-    setMode('read')
+    setTrail([])
+    bindNote(info, data?.noteId, data?.note ?? null)
+    setMode(!data && info.graph.nodes.length ? 'graph' : 'read')
+    if (!data && info.graph.nodes.length) setWiki(await api.wiki())
     setError(issue)
   }
-
+  function bindNote(info, id, body) {
+    const text = body ?? ''
+    session.current = id ? { root: info.folder, name: id, text, previous: body } : null
+    setNoteId(id)
+    setPanel('notes')
+    setNote(text)
+    setStatus(body == null ? 'New note' : 'Saved')
+  }
+  function openNote(id, back = false) {
+    move(async () => {
+      const body = await api.readNote(vault.folder, id)
+      if (body === null && id !== source?.noteId) throw Error('Note has moved. Refresh the vault.')
+      if (back) setTrail(trail.slice(0, -1))
+      else if (noteId && noteId !== id) setTrail([...trail.slice(-20), noteId])
+      bindNote(vault, id, body)
+    })
+  }
+  function createNote(title) {
+    move(async () => {
+      const id = await api.createNote(vault.folder, title)
+      setVault(await api.list())
+      if (noteId) setTrail([...trail.slice(-20), noteId])
+      bindNote(vault, id, '')
+    })
+  }
+  function native() {
+    move(async () => {
+      if (session.current.previous === null) {
+        if (!window.confirm('Create this empty note in your vault and open it in Obsidian?')) return
+        await api.writeNote(vault.folder, noteId, '', null)
+        session.current.previous = ''
+      }
+      if (await api.native(vault.folder, noteId, mode === 'read' && !!source)) setPaired(true)
+    })
+  }
+  async function refreshGraph(root) {
+    const graph = await api.graph(root)
+    setVault((v) => (v?.folder === root ? { ...v, graph } : v))
+  }
   async function flush() {
     clearTimeout(timer.current)
     const active = session.current
@@ -123,15 +178,20 @@ function App() {
       return ok && flush()
     }
     if (active.text === (active.previous ?? '')) {
-      setStatus('Saved')
+      if (active.failed) {
+        active.failed = false
+        setError('')
+      }
+      setStatus(active.previous === null ? 'New note' : 'Saved')
       return true
     }
     const written = active.text
     setStatus('Saving…')
     active.saving = api
-      .save(active.root, active.name, written, active.previous)
+      .writeNote(active.root, active.name, written, active.previous)
       .then(() => {
         active.previous = written
+        refreshGraph(active.root).catch(report)
         active.failed = false
         setStatus(active.text === written ? 'Saved' : 'Editing…')
         return true
@@ -159,9 +219,15 @@ function App() {
   async function refreshOnFocus() {
     const active = session.current
     if (!active || moving.current || active.failed || active.saving) return
-    const value = await api.check(active.name)
+    await refreshGraph(active.root)
+    const value = await api.readNote(active.root, active.name)
     if (active !== session.current || active.saving || active.text !== (active.previous ?? ''))
       return
+    if (value === null && active.previous !== null) {
+      setStatus('Moved')
+      setError('This note moved or was deleted outside the app. Reopen it from the vault.')
+      return
+    }
     if (value !== active.previous) {
       active.previous = value
       active.text = value ?? ''
@@ -180,7 +246,10 @@ function App() {
         ),
       )
       .catch(report)
-    const focus = () => refreshOnFocus().catch(report)
+    const focus = () => {
+      if (!session.current && !moving.current) api.list().then(setVault).catch(report)
+      else refreshOnFocus().catch(report)
+    }
     const click = (e) => {
       if (!connection.current?.contains(e.target)) setMenu(false)
     }
@@ -202,6 +271,8 @@ function App() {
 
   window.finishSession = async () => {
     if (moving.current) return false
+    if (practice && !window.confirm('Close Reconsider and discard any unsaved practice responses?'))
+      return false
     if (
       dialog.current?.open &&
       Object.values(draft).some(Boolean) &&
@@ -258,17 +329,26 @@ function App() {
   async function reload() {
     if (!(await api.discard())) return
     clearTimeout(timer.current)
-    await openReading(vault, source.name)
+    bindNote(vault, noteId, await api.readNote(vault.folder, noteId))
+    setError('')
   }
   function reference() {
     if (moving.current) return
     const input = writer.current
+    const current = noteId.split('/').slice(0, -1)
+    const dest = ['Reconsider', 'Sources']
+    while (current.length && current[0] === dest[0]) {
+      current.shift()
+      dest.shift()
+    }
+    const relative = '../'.repeat(current.length) + (dest.length ? dest.join('/') + '/' : '')
     const pageLink = source.pdf ? '#page=' + page : ''
     const ref = source.web
       ? '[Original](<' + source.web.url + '>)'
       : '[Source' +
         (source.pdf ? ', p. ' + page : '') +
-        '](../Sources/' +
+        '](' +
+        relative +
         encodeURIComponent(source.name).replaceAll('(', '%28').replaceAll(')', '%29') +
         pageLink +
         ')'
@@ -317,7 +397,6 @@ function App() {
     vault?.positions.filter(
       (p) => mode === 'all' || p.body.split(/\r?\n/)[4] === 'Reading: ' + source?.name,
     ) || []
-  const count = note.trim() ? note.trim().split(/\s+/).length : 0
   const folderName = vault?.demo ? 'Sample vault' : nameOf(vault?.folder || '')
   const reading = mode === 'read' && source
   const cards = (
@@ -367,24 +446,54 @@ function App() {
   )
 
   return (
-    <div className={'shell ' + (api.mac ? 'mac ' : '') + (showSidebar ? '' : 'collapsed')}>
+    <div
+      className={
+        'shell ' +
+        (api.mac ? 'mac ' : '') +
+        (paired ? 'collapsed paired' : showSidebar ? '' : 'collapsed')
+      }
+    >
       <div className="titlebar">
-        <button title="Toggle library" onClick={() => setSidebar(!showSidebar)}>
-          <PanelLeft />
-        </button>
+        {paired ? (
+          <button
+            onClick={() =>
+              api
+                .unpair()
+                .then(() => {
+                  setPaired(false)
+                  refreshOnFocus().catch(report)
+                })
+                .catch(report)
+            }
+          >
+            <ArrowLeft />
+            Return to notes
+          </button>
+        ) : (
+          <button title="Toggle library" onClick={() => setSidebar(!showSidebar)}>
+            <PanelLeft />
+          </button>
+        )}
         <span>
-          {mode === 'wiki'
-            ? 'Wiki'
-            : mode === 'all'
-              ? 'Positions'
-              : source
-                ? title(source.name)
-                : 'Library'}
+          {mode === 'graph'
+            ? 'Knowledge graph'
+            : mode === 'wiki'
+              ? 'Wiki'
+              : mode === 'all'
+                ? 'Positions'
+                : source
+                  ? title(source.name)
+                  : 'Library'}
         </span>
         <button
           title="Refresh library"
           onClick={() =>
             move(async () => {
+              if (mode === 'graph') {
+                setVault(await api.list())
+                setWiki(await api.wiki())
+                return
+              }
               if (mode === 'wiki') return showWiki(await api.wiki())
               const updated = await api.list()
               await openReading(
@@ -397,7 +506,7 @@ function App() {
           <RefreshCw />
         </button>
       </div>
-      <aside hidden={!showSidebar}>
+      <aside hidden={paired || !showSidebar}>
         <div className="brand">
           <span className="brandMark">
             <i />
@@ -418,6 +527,27 @@ function App() {
           Library<span>{vault?.sources.length}</span>
         </button>
         <button
+          className={'nav graphNav ' + (mode === 'graph' ? 'active' : '')}
+          onClick={() =>
+            move(async () => {
+              setVault(await api.list())
+              setWiki(await api.wiki())
+              setPanel('notes')
+              setMode('graph')
+            })
+          }
+        >
+          <Share2 />
+          Graph<span>{vault?.graph.nodes.length}</span>
+        </button>
+        <button
+          className={'nav wikiNav ' + (mode === 'wiki' ? 'active' : '')}
+          onClick={() => move(async () => showWiki(await api.wiki()))}
+        >
+          <Network />
+          Wiki<span>{shared ? 'Sharing…' : updated ? 'Updated' : null}</span>
+        </button>
+        <button
           className={'nav ' + (mode === 'all' ? 'active' : '')}
           onClick={() =>
             move(async () => {
@@ -428,13 +558,6 @@ function App() {
         >
           <Bookmark />
           Positions<span>{vault?.positions.length}</span>
-        </button>
-        <button
-          className={'nav wikiNav ' + (mode === 'wiki' ? 'active' : '')}
-          onClick={() => move(async () => showWiki(await api.wiki()))}
-        >
-          <Network />
-          Wiki<span>{shared ? 'Sharing…' : updated ? 'Updated' : null}</span>
         </button>
         <div className="search">
           <Search />
@@ -459,6 +582,10 @@ function App() {
           ))}
           {query && !files.length && <small>No matching sources</small>}
         </div>
+        <button className="nav agentNav" onClick={() => setSettings(true)}>
+          <Plug />
+          Agent connection
+        </button>
         <div ref={connection} className="vault">
           {menu && (
             <div className="menu">
@@ -522,6 +649,8 @@ function App() {
         )}
         {mode === 'wiki' ? (
           <WikiView
+            ask={() => study(true)}
+            initialTitle={wikiTitle}
             data={wiki}
             refresh={showWiki}
             report={report}
@@ -547,7 +676,7 @@ function App() {
               {cards}
             </div>
           </div>
-        ) : !source ? (
+        ) : !source && mode !== 'graph' ? (
           <div className="empty">
             <BookOpen />
             <h2>Bring in a reading</h2>
@@ -561,34 +690,51 @@ function App() {
         ) : (
           <div ref={layout} className="layout">
             <section className="left">
-              <div className="toolbar">
-                <div className="row">
-                  <BookOpen />
-                  <span>
-                    {source.web
-                      ? source.web.kind
-                      : source.pdf
-                        ? 'PDF'
-                        : source.name.toLowerCase().endsWith('.md')
-                          ? 'Markdown'
-                          : 'Text'}
-                  </span>
-                </div>
-                <button className="wikiAction" onClick={build}>
-                  <Network />
-                  {shared ? 'Sharing…' : 'Update wiki'}
-                </button>
-              </div>
-              <Reader
-                key={vault.folder + source.name}
-                source={source}
-                update={(data) =>
-                  setSource((old) => (old?.name === source.name ? { ...old, ...data } : old))
-                }
-                sample={vault.demo && source.name === vault.sample}
-                page={page}
-                setPage={setPage}
-              />
+              {mode === 'graph' ? (
+                <Graph
+                  data={vault.graph}
+                  pages={wiki.pages}
+                  note={noteId}
+                  select={openNote}
+                  openWiki={(id) => move(() => showWiki(wiki, id))}
+                />
+              ) : (
+                <>
+                  <div className="toolbar">
+                    <div className="row">
+                      <BookOpen />
+                      <span>
+                        {source.web
+                          ? source.web.kind
+                          : source.pdf
+                            ? 'PDF'
+                            : source.name.toLowerCase().endsWith('.md')
+                              ? 'Markdown'
+                              : 'Text'}
+                      </span>
+                    </div>
+                    <button className="wikiAction" onClick={build}>
+                      <Network />
+                      {shared ? 'Sharing…' : 'Update wiki'}
+                    </button>
+                  </div>
+                  {paired && (
+                    <small className="pairedHint">
+                      Move the Obsidian note window to the right. Edits sync when you return.
+                    </small>
+                  )}
+                  <Reader
+                    key={vault.folder + source.name}
+                    source={source}
+                    update={(data) =>
+                      setSource((old) => (old?.name === source.name ? { ...old, ...data } : old))
+                    }
+                    sample={vault.demo && source.name === vault.sample}
+                    page={page}
+                    setPage={setPage}
+                  />
+                </>
+              )}
             </section>
             <div
               className="grip"
@@ -610,49 +756,46 @@ function App() {
                   onClick={() => setPanel('notes')}
                 >
                   <PenLine />
-                  My notes
+                  Vault notes
                 </button>
-                <button
-                  className={panel === 'positions' ? 'selected' : ''}
-                  onClick={() => setPanel('positions')}
-                >
-                  <Bookmark />
-                  Positions{positions.length ? ' (' + positions.length + ')' : ''}
-                </button>
+                {source && (
+                  <button className="practiceButton" onClick={() => study(false)}>
+                    <GraduationCap />
+                    Practice
+                  </button>
+                )}
+                {source && (
+                  <button
+                    title="Positions"
+                    className={panel === 'positions' ? 'selected' : ''}
+                    onClick={() => setPanel('positions')}
+                  >
+                    <Bookmark />
+                    <span>Positions</span>
+                    {positions.length ? ' (' + positions.length + ')' : ''}
+                  </button>
+                )}
               </div>
               {panel === 'notes' ? (
-                <div className="editor">
-                  <div className="row noteMeta">
-                    <span>{vault.demo ? 'Sample vault' : folderName}</span>
-                    <span role="status">
-                      {status === 'Saved' && <CircleCheck />}
-                      {status}
-                    </span>
-                  </div>
-                  <h2>{title(source.name)}</h2>
-                  <textarea
-                    aria-label="My notes"
-                    ref={writer}
-                    value={note}
-                    readOnly={busy}
-                    onChange={(e) => changeNote(e.target.value)}
-                    placeholder="Write your understanding here…"
-                    spellCheck="true"
-                  />
-                  <div className="row foot">
-                    <span>
-                      {count} {count === 1 ? 'word' : 'words'}
-                    </span>
-                    <button title="Insert a Markdown link at the cursor" onClick={reference}>
-                      <Link2 />
-                      Cite {source.pdf ? 'p. ' + page : 'source'}
-                    </button>
-                    <button className="soft" onClick={startPosition}>
-                      <Bookmark />
-                      Save position
-                    </button>
-                  </div>
-                </div>
+                <NoteEditor
+                  key={vault.folder + '|' + noteId}
+                  data={vault.graph}
+                  id={noteId}
+                  readingId={source?.noteId}
+                  notesSource={source?.name}
+                  open={openNote}
+                  create={createNote}
+                  text={note}
+                  change={changeNote}
+                  writer={writer}
+                  busy={busy}
+                  status={status}
+                  cite={{ action: reference, label: source?.pdf ? 'Cite p. ' + page : 'Cite' }}
+                  position={startPosition}
+                  initialPreview={!!noteId && noteId !== source?.noteId && !!note}
+                  native={vault.obsidian ? native : null}
+                  goBack={trail.length ? () => openNote(trail.at(-1), true) : null}
+                />
               ) : (
                 <div className="panel">
                   {positions.length > 0 && (
@@ -668,6 +811,22 @@ function App() {
           </div>
         )}
       </main>
+      {settings && <AgentDialog close={() => setSettings(false)} />}
+      {practice && (
+        <Practice
+          root={vault.folder}
+          source={source}
+          ask={practice.ask}
+          close={() => setPractice(null)}
+          visit={(item) => {
+            setPractice(null)
+            move(async () => {
+              await openReading(await api.list(), item.name)
+              setPage(item.page)
+            })
+          }}
+        />
+      )}
       {building && (
         <WikiDialog
           vault={vault}
