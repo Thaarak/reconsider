@@ -6,9 +6,13 @@ Read a paper, explain it in your own words and record what would change your min
 
 ![Reading room with a fictional field study and a personal note](docs/reading-room.png)
 
-## Try phase 2
+## Try phase 3
 
-Start with the [walkthrough](docs/PHASE-2.md). Import links, watch supported media, write beside the source and build a cited Markdown wiki. The sample includes a prewritten example that works offline.
+Use your existing Obsidian vault beside a reading, follow links in the graph, practice explaining an idea from memory and ask your agent to challenge your reasoning. See the [Phase 3 guide](docs/PHASE-3.md) for the editor, native Obsidian, MCP setup and practice.
+
+![Fictional notes and links](docs/notes-graph.png)
+
+For source imports, see the [walkthrough](docs/PHASE-2.md). Import links, watch supported media, write beside the source and build a cited Markdown wiki. The sample includes a prewritten example that works offline.
 
 Use Node 24.15+ and npm. The desktop app has been tested locally on macOS with Apple silicon.
 
@@ -30,12 +34,13 @@ npm start
 - `Reconsider/Notes/` holds your Markdown, named from the source title and extension. Keep source filenames stable to retain their note associations.
 - `Reconsider/Positions/` holds dated statements in your words. Each one links to its source.
 - `Reconsider/Wiki/` holds generated topic pages, an index and local revision history.
+- `Reconsider/Practice/` holds session snapshots you explicitly save.
 
-The app uses a simple Markdown text editor and basic reading view. PDF pages render one at a time. Try this on a local filesystem that supports hard links. Simultaneous writes from different apps can still race, so avoid editing the same note at precisely the same time. The app uses local files and has no AI dependency.
+Existing vault notes are edited in place and autosaved. The built-in editor includes Markdown preview, internal links, backlinks and a shortcut to native Obsidian. PDF pages render one at a time. Try this on a local filesystem that supports hard links. Simultaneous writes from different apps can still race, so avoid editing the same note at precisely the same time. You can read, write, explore the graph and practice recall offline.
 
 Run `npm test` for the import, vault, wiki, provider and MCP checks. Run `npm run test:desktop` in a graphical session for a local smoke test. Use `npm run package` to create a development build in `release/`. Distribution signing and notarization are separate steps.
 
-See the [roadmap](docs/ROADMAP.md) for debates, recall and revisiting positions.
+See the [roadmap](docs/ROADMAP.md) for future reviews.
 
 ## Principles
 
