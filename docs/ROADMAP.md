@@ -1,0 +1,62 @@
+# Product plan
+
+## The first session and the return visit
+
+A reader opens a paper on the left and writes on the right. They select an interpretation, state the evidence behind it, and write what would make them reconsider. Another reading weeks later might supply that evidence. Before seeing their earlier answer, they try to explain the new result. Then they can compare the two, ask their preferred AI to challenge the argument, and decide whether to keep, qualify, or revise their view.
+
+Positions are optional. Reading and writing should feel complete even when a reader has nothing to defend.
+
+## One vault, two knowledge bases
+
+| Collection | Writer | What belongs here |
+| --- | --- | --- |
+| Existing personal folders and new reading notes | Reader | Freeform Markdown and deliberately chosen links |
+| Reconsider/Positions | Reader | Dated statements, their support and the evidence that would change a view |
+| Reconsider/Sources | Importer, on request | Original files and locators such as page numbers and timestamps |
+| Reconsider/Wiki | Selected AI | Topic pages with citations, comparisons, relationships, index and revision history |
+| Reconsider/Practice | App and reader | Recall attempts, discussions and review history with speaker attribution |
+
+A vault can be a regular folder. Obsidian is optional. The personal graph follows reader-authored links. The wiki graph follows generated links. A review overlay can color wiki topics using actual practice history. Native Obsidian's unfiltered graph includes files across folders. Document folder filters when the wiki ships.
+
+The AI may read selected sources and personal writing. Only the reader saves personal prose and positions. Restrict AI writes to the wiki, validate every path and citation, and keep recoverable revisions. A missing source should be marked as missing. The reader's recollection of a paper and the paper itself have different evidentiary value.
+
+## Review sequence
+
+Each phase has a runnable demonstration and an explicit decision. Keep later work open to revision after feedback.
+
+### 1. Reading and positions
+
+Open a stand-alone desktop app. Try a fictional reading, bring in a PDF or text file, write a note, save a position, then close and reopen the app. Existing notes outside the managed folders stay under the reader's control.
+
+**Review** — Can you comfortably take a real note? Is it easy to record a position without interrupting the reading? Can you open both files in Obsidian?
+
+### 2. Wiki and AI connections
+
+Offer the two connection choices together. An MCP server lets a reader's existing agent request selected passages and submit wiki updates. A direct connection uses the reader's provider API credentials for in-app interactions. Support OpenAI, Anthropic and Gemini through the same set of operations. Keep model choice explicit, show which data leaves the machine, and store credentials outside the vault. Agent-driven work can run when the agent is connected and invoked. An embedded chat or autonomous background job needs a supported runtime.
+
+Add a source to a topic. Let the chosen model create or update the wiki and link each material claim back to an excerpt. Keep a change log with undo. Test a repeated import, a revised source, an interrupted generation and attempts to write outside the wiki.
+
+**Review** — Run the same example through either connection. Can you trace the changes and restore an earlier wiki? Can a reader use their existing agent without entering a provider key in Reconsider?
+
+### 3. Recall and debate
+
+Hide the source and note for an optional recall attempt. Reveal the relevant passage afterward. Offer one short challenge or a longer discussion. Start with devil's advocate, Socratic questions and peer review. The AI can concede and the reader can ask for evidence. Only readers write their closing positions.
+
+**Review** — Does the reader contribute the reasoning? Can they apply the idea to a fresh example several days later?
+
+### 4. Revisit a position
+
+Retrieve earlier positions whose stated tests might match a new source. Explain the match with both passages, include evidence from related wiki pages, and let the reader dismiss weak matches. Capture a fresh view before revealing the prior one. Preserve a dated history including decisions to keep the same view.
+
+**Review** — Compare a relevant follow-up and a superficially similar distraction. Does the workspace reopen the right discussion and show why?
+
+### 5. Other sources and exploration
+
+Add timestamped video notes, transcript support where available, article capture, portable source links, and access to existing notes in user-selected folders. Add distinct personal and wiki graphs with topic, evidence and review overlays. Explore blind spots only when there is enough history to show concrete examples.
+
+**Review** — Do the graphs and resurfaced questions help the reader find something they would otherwise miss?
+
+## How to evaluate the idea
+
+Compare ordinary note-taking with the same amount of time spent taking notes and doing a short challenge. A week later, ask for a fresh explanation and an application to an unfamiliar case. Check whether users can point back to evidence, distinguish an inference from an observation, and return voluntarily. Treat learning benefits as a hypothesis to test.
+

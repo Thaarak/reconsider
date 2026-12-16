@@ -1,0 +1,11 @@
+node_modules/
+dist/
+release/
+.DS_Store
+.env*
+*.log
+*.local
+.vite/
+coverage/
+.vault/
+.obsidian/
