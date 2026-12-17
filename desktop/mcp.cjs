@@ -4,7 +4,7 @@ const { z } = require('zod')
 const { claims } = require('./wiki.cjs')
 const { request } = require('./bridge.cjs')
 
-const server = new McpServer({ name: 'reconsider', version: '0.3.0' })
+const server = new McpServer({ name: 'reconsider', version: require('../package.json').version })
 const file = process.argv[2]
 async function tool(action, args) {
   try {

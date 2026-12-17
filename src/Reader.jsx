@@ -98,7 +98,21 @@ function StudyFigure({ lines }) {
   )
 }
 
-export default function Reader({ source, sample, page, setPage, update, transcript }) {
+export default function Reader({ jump, source, sample, page, setPage, update, transcript }) {
+  const paper = useRef()
+  useEffect(() => {
+    if (!paper.current || !jump?.quote) return
+    const normalize = (s) => s.replace(/\s+/g, ' ').trim()
+    const lead = normalize(jump.quote).slice(0, 64)
+    const target = [...paper.current.querySelectorAll('article > *')].find((el) => {
+      const text = normalize(el.textContent)
+      return text.includes(lead) || (text.length >= 8 && lead.startsWith(text))
+    })
+    if (!target) return
+    target.scrollIntoView({ block: 'center' })
+    target.classList.add('evidenceTarget')
+    return () => target.classList.remove('evidenceTarget')
+  }, [jump])
   const [playing, setPlaying] = useState(false)
   const [error, setError] = useState('')
   const [loaded, setLoaded] = useState(false)
@@ -114,7 +128,7 @@ export default function Reader({ source, sample, page, setPage, update, transcri
   if (source.pdf) return <PdfPage body={source.body} page={page} setPage={setPage} />
   const blocks = (web ? web.text : source.body).trim().split(/\r?\n\s*\r?\n/)
   return (
-    <div className="paperScroll">
+    <div className="paperScroll" ref={paper}>
       {web && (
         <div className="siteLine">
           <span>{new URL(web.url).hostname}</span>

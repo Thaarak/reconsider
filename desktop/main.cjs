@@ -10,6 +10,7 @@ const study = require('./study.cjs')
 const agent = require('./agent.cjs')
 const { generate, request } = require('./ai.cjs')
 const { watch } = require('./watch.cjs')
+const discover = require('./discover.cjs')
 const revisit = require('./revisit.cjs')
 const sample = require('./sample.cjs')
 
@@ -160,6 +161,12 @@ register('createNote', (root, title, parent, folder) =>
   notes.create(current(root), title, parent, folder),
 )
 register('searchNotes', (root, query) => notes.search(current(root), query))
+register('discover', (root, params) => discover.discover(current(root), params))
+register('indexPdf', (root, name, pdf) => discover.rememberPdf(current(root), name, pdf))
+register('pdfBody', (root, name) => {
+  if (!/\.pdf$/i.test(name)) throw Error('Choose a PDF.')
+  return current(root).open(name, false).body
+})
 register('connections', (root, name, pdf) => revisit.find(current(root), name, pdf))
 register('saveReview', (root, review) => revisit.save(current(root), review))
 let bounds

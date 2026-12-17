@@ -1,15 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import {
-  Minus,
-  Plus,
-  Scan,
-  Search,
-  Settings,
-  X,
-  Maximize2,
-  PanelRightOpen,
-  Focus,
-} from 'lucide-react'
+import { Minus, Plus, Scan, Search, Settings, X, Focus } from 'lucide-react'
 import { defaults, network, layout } from './network.mjs'
 
 function wikiData(pages) {
@@ -134,8 +124,6 @@ export function Graph({
   select,
   create,
   openWiki,
-  expanded,
-  toggle,
   settings: s,
   setSettings,
   kind,
@@ -264,9 +252,6 @@ export function Graph({
         <small>
           {around.nodes.length} {isWiki ? 'topics' : 'nodes'} · {around.edges.length} links
         </small>
-        <button title={expanded ? 'Show note pane' : 'Expand graph'} onClick={toggle}>
-          {expanded ? <PanelRightOpen /> : <Maximize2 />}
-        </button>
       </div>
       <div className="graphStage" ref={stage}>
         <div className="graphFind">

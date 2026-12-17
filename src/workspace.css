@@ -1,58 +1,16 @@
-/* The vault chrome takes its cues from Obsidian's light appearance. */
-.shell {
-  --rail: 266px;
-  --surface: #f6f6f6;
-  --border: #e4e4e4;
-  --hover: #eaeaea;
-  grid-template: 38px minmax(0, 1fr) / var(--rail) minmax(0, 1fr);
-}
-.shell.collapsed {
-  --rail: 0px;
-}
-.titlebar {
-  padding: 0 8px 0 0;
-  gap: 4px;
-  background: var(--surface);
-  color: #646464;
-  border-color: var(--border);
-}
-.titlebar .sideHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: var(--rail);
-  flex: none;
-  padding: 0 9px;
-}
-.mac .titlebar .sideHeader {
-  width: calc(var(--rail) - 82px);
-  padding-left: 0;
-}
-.collapsed .titlebar .sideHeader {
-  width: auto;
-  padding: 0;
-}
-.titlebar button,
-.explorerTools button,
-.ribbon button,
 .graphActions button {
   color: #707070;
   padding: 5px;
   border-radius: 5px;
   gap: 6px;
 }
-.titlebar button:hover,
-aside button:not(.primary):hover,
-.current,
 .graphActions button:hover {
   background: var(--hover);
   color: #222;
 }
 .navArrows,
-.sections,
 .tabStrip,
-.tabStrip > div,
-.explorerTools {
+.tabStrip > div {
   display: flex;
   align-items: center;
   gap: 2px;
@@ -117,118 +75,6 @@ aside button:not(.primary):hover,
   width: 14px;
   height: 14px;
 }
-.titlebar > button:last-child {
-  margin-left: auto;
-}
-aside:not([hidden]) {
-  display: grid;
-  grid-template-columns: 40px minmax(0, 1fr);
-  min-height: 0;
-  background: var(--surface);
-  padding: 0;
-  border-color: var(--border);
-  color: #535353;
-}
-.ribbon {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 10px 0;
-  border-right: 1px solid var(--border);
-}
-.ribbon button {
-  padding: 6px;
-  position: relative;
-}
-.ribbon .hasUpdate:after {
-  content: '';
-  background: var(--violet);
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  right: 2px;
-  top: 2px;
-  position: absolute;
-}
-.sideBody,
-.explorer,
-.treeWrap:not([hidden]) {
-  min-height: 0;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-.explorer,
-.treeWrap {
-  flex: 1;
-}
-.explorerTools {
-  justify-content: center;
-  padding: 9px 2px 8px;
-  gap: 3px;
-}
-.explorerTools svg {
-  width: 16px;
-  height: 16px;
-}
-.fileTree,
-.searchResults,
-.explorer .files {
-  overflow: auto;
-  flex: 1;
-  min-height: 0;
-  scrollbar-width: thin;
-  scrollbar-color: #cdcdcd transparent;
-  padding: 3px 9px 12px;
-}
-.fileTree button,
-.sortList button {
-  padding: 3px 6px;
-  gap: 6px;
-  line-height: 20px;
-  font-size: 13px;
-  width: 100%;
-  border-radius: 5px;
-  font-weight: 450;
-}
-.fileTree .treeNote {
-  padding-left: 25px;
-}
-.fileTree svg {
-  width: 13px;
-  height: 13px;
-  color: #9f9f9f;
-}
-.fileTree button[aria-expanded='true'] svg {
-  transform: rotate(90deg);
-}
-.fileTree span {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.subtree {
-  margin-left: 12px;
-  border-left: 1px solid #ddd;
-  padding-left: 5px;
-}
-.isActive,
-.folderChosen,
-.sortList .current {
-  background: #e5e5e5;
-  color: #242424;
-}
-.sortList {
-  padding: 5px;
-  background: white;
-  margin: 0 9px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-}
-.explorer .search {
-  margin: 12px 10px 8px;
-}
 .searchResults button {
   width: 100%;
   min-width: 0;
@@ -245,43 +91,6 @@ aside:not([hidden]) {
 }
 .searchResults span {
   margin-top: 4px;
-}
-.explorer .files button {
-  gap: 6px;
-  padding: 6px 8px;
-}
-.explorer .files svg {
-  width: 15px;
-}
-.explorer .add {
-  width: auto;
-  margin: 8px 11px 2px;
-  min-height: 35px;
-  padding: 7px 10px;
-  font-size: 13px;
-}
-.sideBody .vault {
-  padding: 4px 6px;
-  border-color: var(--border);
-}
-.sideBody .vault span {
-  color: #272727;
-  font-weight: 600;
-}
-.sideBody .agentNav {
-  margin: 2px 10px 7px;
-  width: auto;
-  font-size: 13px;
-}
-.sideBody .nav {
-  padding: 7px 8px;
-  color: #555;
-}
-.sideBody .menu {
-  width: 214px;
-}
-.sideBody .menu button {
-  font-size: 12px;
 }
 .palette {
   margin: 13vh auto 0;
@@ -365,28 +174,6 @@ aside:not([hidden]) {
 }
 .newTab h2 {
   margin: 0 0 10px;
-}
-.onlyNote,
-.fullGraph {
-  grid-template-columns: minmax(0, 1fr);
-}
-.onlyNote .left,
-.onlyNote .grip,
-.fullGraph .grip,
-.fullGraph .right {
-  display: none;
-}
-.onlyNote .editor {
-  width: min(835px, 100%);
-  margin: 0 auto;
-}
-.onlyNote .tabs {
-  display: none;
-}
-.onlyNote .editor textarea,
-.onlyNote .notePreview {
-  font-size: 16px;
-  line-height: 1.65;
 }
 .left,
 .graph {
@@ -652,34 +439,6 @@ aside:not([hidden]) {
   color: #777;
   background: #fffd;
 }
-@media (max-width: 1120px) {
-  .shell:not(.collapsed) {
-    --rail: 232px;
-  }
-  .explorerTools {
-    gap: 1px;
-  }
-  .sideBody .agentNav {
-    margin-bottom: 3px;
-  }
-  .sideBody .nav {
-    gap: 5px;
-  }
-}
-@media (max-width: 980px) {
-  .shell:not(.collapsed) {
-    --rail: 213px;
-  }
-  .explorerTools button {
-    padding: 4px;
-  }
-  .sideBody .nav {
-    font-size: 12px;
-  }
-  .titlebar .sections button {
-    padding: 4px;
-  }
-}
 .findConnections b {
   border-radius: 8px;
   min-width: 17px;
@@ -701,25 +460,6 @@ aside:not([hidden]) {
     display: none;
   }
 }
-.shell:not(.collapsed) {
-  --rail: clamp(213px, var(--chosenWidth, 266px), min(460px, 100vw - 707px));
-}
-aside:not([hidden]) {
-  position: relative;
-}
-.resizeSidebar {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  right: -3px;
-  z-index: 4;
-  cursor: col-resize;
-  width: 6px;
-  touch-action: none;
-}
-.resizeSidebar:hover {
-  background: #8054c942;
-}
 .findNote {
   margin-top: 5px;
   gap: 4px;
@@ -734,4 +474,187 @@ aside:not([hidden]) {
 }
 .findNote button {
   padding: 3px 6px;
+}
+@media (max-width: 1150px) {
+  .shell:not(.collapsed) {
+    grid-template-columns: 192px minmax(0, 1fr);
+  }
+}
+.palette,
+.right {
+  --hover: #eeeef3;
+  --border: #dedfe8;
+}
+.paneTabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 7px;
+  height: 38px;
+  flex: none;
+  background: #f6f6fa;
+  border-bottom: 1px solid var(--line);
+}
+.paneTabs button {
+  color: #656776;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 5px;
+  font-size: 13px;
+}
+.paneTabs button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.paneTabs > button {
+  flex-shrink: 0;
+}
+.paneTabs button:hover {
+  background: #e9e9f2;
+}
+.paneTabs .tabStrip > div {
+  width: 160px;
+  flex-basis: 160px;
+  padding-inline: 4px;
+}
+.paneTabs .tabStrip > .currentTab {
+  min-width: min(160px, 100%);
+}
+.tabStrip > div:not(.currentTab):not(:hover):not(:focus-within) button:last-child {
+  position: absolute;
+  right: 3px;
+}
+.tabStrip .currentTab button {
+  color: var(--ink);
+}
+.right .switchNote {
+  margin-left: auto;
+  color: var(--violet);
+  flex-shrink: 0;
+}
+.right .tabs {
+  gap: 3px;
+}
+.right .tabs button {
+  white-space: nowrap;
+  font-size: 13px;
+}
+.right .tabs button[title='Positions'] span {
+  display: initial;
+}
+.right .tabs .switchNote svg {
+  display: block;
+}
+.right .newTab {
+  max-width: 100%;
+  padding: 16px;
+}
+.right .newTab button {
+  max-width: 100%;
+  gap: 6px;
+}
+.newTab small {
+  flex-shrink: 0;
+}
+.noteSearch {
+  padding: 0 18px 15px;
+  overflow: auto;
+}
+.searchResults strong,
+.searchResults span {
+  overflow-wrap: anywhere;
+}
+.bringIn {
+  max-width: 390px;
+  padding: 24px;
+}
+.bringIn .findConnections {
+  margin: 14px auto 0;
+}
+.grip {
+  z-index: 2;
+}
+.right .wikiPage {
+  padding: 16px;
+}
+.right .wikiHeader {
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0 0 12px;
+}
+.right .wikiHeader > div {
+  width: 100%;
+}
+.right .wikiHeader button {
+  padding: 6px;
+  font-size: 12px;
+}
+.right .wikiHeader h1 {
+  font-size: 26px;
+}
+.right .wikiColumns {
+  display: block;
+  padding-top: 10px;
+}
+.right .topicList {
+  max-height: 140px;
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 14px;
+}
+.right .topicList button {
+  margin: 0;
+  width: auto;
+  padding: 5px 8px;
+  font-size: 12px;
+}
+.right .wikiColumns article,
+.right .history {
+  padding: 20px;
+  font-size: 15px;
+}
+.right .positionsPane {
+  flex: 1;
+  padding: 18px;
+}
+.positionsPane .row {
+  justify-content: space-between;
+}
+.insightsHost:not([hidden]) {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.palette {
+  max-height: 72vh;
+}
+.palette .choices {
+  max-height: 45vh;
+}
+.palette .hints {
+  flex-wrap: wrap;
+  white-space: normal;
+}
+@container (max-width:430px) {
+  .right .tabs button[title='Positions'] span {
+    display: none;
+  }
+  .right .tabs button[title='Positions'] svg {
+    display: block;
+  }
+  .right .tabs button {
+    font-size: 12px;
+  }
+  .paneTabs .navArrows {
+    display: none;
+  }
+}
+@container (max-width:290px) {
+  .right .tabs .switchNote {
+    display: none;
+  }
 }

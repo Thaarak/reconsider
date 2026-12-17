@@ -3,6 +3,9 @@ const api = { mac: process.platform === 'darwin' }
 for (const channel of [
   'graph',
   'searchNotes',
+  'discover',
+  'indexPdf',
+  'pdfBody',
   'connections',
   'saveReview',
   'readNote',

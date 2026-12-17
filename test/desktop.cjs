@@ -10,6 +10,9 @@ const delay = (t) => new Promise((resolve) => setTimeout(resolve, t))
 app.on('browser-window-created', (_, window) => {
   const web = window.webContents
   web.setBackgroundThrottling(false)
+  web.on('console-message', (msg) => {
+    if (msg.level === 'error') console.log(msg.message.slice(0, 250))
+  })
   web.once('did-finish-load', async () => {
     const js = (code) => web.executeJavaScript(code)
     const click = async (selector) => {
@@ -17,7 +20,7 @@ app.on('browser-window-created', (_, window) => {
       await delay(180)
     }
     const wait = async (test) => {
-      for (let i = 0; i < 100; i++) {
+      for (let i = 0; i < 60; i++) {
         if (await js(test)) return
         await delay(210)
       }
@@ -38,6 +41,11 @@ app.on('browser-window-created', (_, window) => {
     }
     try {
       await wait('!!document.querySelector(".wikiAction")')
+      assert.ok(
+        await js(
+          'document.querySelector(".left").clientWidth>250 && document.querySelector(".right").clientWidth>250',
+        ),
+      )
       await click('.add')
       await click('.importDialog button')
       await click('.practiceButton')
@@ -67,7 +75,37 @@ app.on('browser-window-created', (_, window) => {
         test: 'Traffic patterns stayed stable',
       })
       await click('.files button[title="A quieter dawn.md"]')
+      await js('window.pinned=document.querySelector(".paperScroll");true')
       await click('.findConnections')
+      await wait('!!document.querySelector(".excerpt")')
+      assert.equal(await js('document.querySelectorAll(".excerpt").length'), 3)
+      assert.equal(await js('document.querySelectorAll(".excerpt input:checked").length'), 1)
+      await click('.excerpt:not(.included) input')
+      await click('.startCompare')
+      await wait('!!document.querySelector(".sendComparison")')
+      assert.equal(await js('document.querySelectorAll(".outgoing section").length'), 2)
+      await click('.sendComparison')
+      await wait('!!document.querySelector(".comparison .promptBox")')
+      const compare = require('../desktop/bridge.cjs').request
+      const connection = path.join(base, 'agent-connection.json')
+      const sent = await compare(connection, 'read_study')
+      assert.equal(sent.mode, 'Compare')
+      assert.ok(sent.evidence.every((e) => e.type === 'reading'))
+      await compare(connection, 'submit_turn', {
+        id: sent.id,
+        reply: {
+          message: 'The dimmed blocks changed [e1]. This addresses a limitation [e2].',
+          insufficient: false,
+          citations: sent.evidence.map((e) => ({ ref: e.ref, quote: e.text.slice(0, 35) })),
+        },
+      })
+      await wait('document.querySelectorAll(".agentAnswer blockquote").length===2')
+      await click('.comparison button[aria-label="Close comparison"]')
+      await click('.startCompare')
+      await wait('!!document.querySelector(".agentAnswer")')
+      await key('Escape')
+      assert.equal(await js('window.pinned===document.querySelector(".paperScroll")'), true)
+      await click('.reviewPositions')
       await wait('!!document.querySelector(".topicLink")')
       assert.equal(
         await js(
@@ -91,6 +129,15 @@ app.on('browser-window-created', (_, window) => {
       await click('.connections button[title="Close connections"]')
       assert.equal(sampleVault.positions().length, 1)
       assert.equal(require('../desktop/revisit.cjs').history(sampleVault).length, 1)
+      await click('.excerpt.included + h4 + .excerpt .evidenceLinks button')
+      await wait('!!document.querySelector(".evidenceTarget")')
+      await js(
+        '(()=>{const range=document.createRange(); range.selectNodeContents(document.querySelector(".evidenceTarget")); const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range)})()',
+      )
+      await click('.findConnections')
+      await wait(
+        'document.querySelector(".insights .search input").value.includes("cannot isolate")',
+      )
       await click('.wikiNav')
 
       await click('.topicList button:last-child')
@@ -102,7 +149,31 @@ app.on('browser-window-created', (_, window) => {
       dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [root] })
       await click('.vault .nav')
       await click('.menu button')
-      await wait('document.querySelectorAll(".map circle").length===2')
+      await wait('!!document.querySelector(".bringIn")')
+      assert.equal(await js('!!document.querySelector(".explorer,.ribbon,.insights")'), false)
+      assert.equal(await js('document.querySelectorAll(".files button").length'), 0)
+      await click('.bringIn .findConnections')
+      await type('.insights .search input', 'field')
+      await click('.insights .search button:last-child')
+      await wait('document.querySelectorAll(".insights .excerpt").length===2')
+      assert.equal(await js('document.querySelectorAll(".excerpt input:checked").length'), 0)
+      await click('.excerpt input')
+      await click('.excerpt:not(.included) input')
+      await click('.startCompare')
+      await wait('!!document.querySelector(".comparison")')
+      assert.equal(await js('document.querySelectorAll(".outgoing section").length'), 2)
+      assert.equal(fs.existsSync(connection), false)
+      await click('.sendComparison')
+      await wait('!!document.querySelector(".comparison .promptBox")')
+      const noteRequest = await compare(connection, 'read_study')
+      assert.ok(noteRequest.evidence.every((e) => e.type === 'note'))
+      assert.equal(noteRequest.evidence.length, 2)
+      await key('Escape')
+      await wait('!document.querySelector(".comparison")')
+      assert.equal(fs.existsSync(connection), false)
+      await key('W', [mod])
+      await key('G', [mod])
+      await wait('document.querySelectorAll(".right .map circle").length===2')
       await js(
         'document.querySelector(".map g[data-node]").dispatchEvent(new MouseEvent("click",{bubbles:true}))',
       )
@@ -128,7 +199,7 @@ app.on('browser-window-created', (_, window) => {
       await type('.paletteSearch input', 'Notebook')
       await delay(100)
       await key('Enter')
-      await wait('!!document.querySelector(".onlyNote textarea")')
+      await wait('!!document.querySelector(".right .editor textarea")')
       const notebook = path.join(root, 'Notebook.md')
       await type('.editor textarea', 'One prompt [[Ecology]]')
       await key('S', [mod])
@@ -147,7 +218,7 @@ app.on('browser-window-created', (_, window) => {
       await click('.error button')
       await wait('document.querySelector(".editor textarea").value==="External draft"')
       await key('E', [mod])
-      await wait('!!document.querySelector(".onlyNote .notePreview")')
+      await wait('!!document.querySelector(".right .notePreview")')
       await key('F', [mod])
       await wait('!!document.querySelector(".findNote input")')
       await type('.findNote input', 'draft')
@@ -156,17 +227,18 @@ app.on('browser-window-created', (_, window) => {
       assert.equal(await js('document.querySelector(".editor textarea").selectionStart'), 9)
       await key('Escape')
       await key('F', [mod, 'shift'])
-      await type('.explorer .search input', '"external draft"')
+      await type('.noteSearch .search input', '"external draft"')
       await wait('document.querySelector(".searchResults strong")?.innerText==="Notebook"')
+      const count = await js('document.querySelectorAll("[role=tab]").length')
       await key('O', [mod])
-      await type('.paletteSearch input', 'Field notes')
+      await type('.paletteSearch input', 'Ecology')
       await delay(100)
-      await key('Enter', [mod])
-      await wait('document.querySelectorAll("[role=tab]").length===3')
+      await key('Enter')
+      await wait('document.querySelectorAll("[role=tab]").length===' + (count + 1))
       await key('W', [mod])
-      await wait('document.querySelectorAll("[role=tab]").length===2')
+      await wait('document.querySelectorAll("[role=tab]").length===' + count)
       await key('T', [mod, 'shift'])
-      await wait('document.querySelectorAll("[role=tab]").length===3')
+      await wait('document.querySelectorAll("[role=tab]").length===' + (count + 1))
       await key('P', [mod])
       await type('.paletteSearch input', 'open graph')
       await delay(100)
@@ -190,6 +262,35 @@ app.on('browser-window-created', (_, window) => {
       assert.match(
         fs.readFileSync(path.join(root, 'Reconsider/Notes/Paper (pdf notes).md'), 'utf8'),
         /page=1/,
+      )
+      await js('window.pinned=document.querySelector(".left canvas");true')
+      await key('O', [mod])
+      await type('.paletteSearch input', 'Notebook')
+      await delay(120)
+      await key('Enter')
+      await wait('!!document.querySelector(".right .notePreview")')
+      await key('N', [mod])
+      await type('.paletteSearch input', 'Margin')
+      await delay(120)
+      await key('Enter')
+      await wait('!!document.querySelector(".right .editor textarea")')
+      await type('.editor textarea', 'Check this new note before opening graph.')
+      await key('G', [mod])
+      await wait('!!document.querySelector(".right .map")')
+      assert.equal(
+        fs.readFileSync(path.join(root, 'Margin.md'), 'utf8'),
+        'Check this new note before opening graph.',
+      )
+      await key('W', [mod])
+      await key('T', [mod, 'shift'])
+      await wait('!!document.querySelector(".right .map")')
+      await js(
+        '(()=>{const dataTransfer=new DataTransfer(),t=document.querySelectorAll(".tabStrip>div");for(const [target,event] of [[t[0],"dragstart"],[t[1],"drop"],[t[0],"dragend"]])target.dispatchEvent(new DragEvent(event,{bubbles:true,dataTransfer}))})()',
+      )
+      await delay(120)
+      assert.equal(
+        await js('window.pinned!==null&&window.pinned===document.querySelector(".left canvas")'),
+        true,
       )
       await click('.wikiAction')
       await click('.wikiDialog .primary')
@@ -222,6 +323,12 @@ app.on('browser-window-created', (_, window) => {
       await link('https://example.org/episode.mp3')
       await click('button.attach')
       await type('form.attach textarea', 'A transcript added later.')
+      await key('G', [mod])
+      await wait('!!document.querySelector(".right .map")')
+      assert.equal(
+        await js('document.querySelector("form.attach textarea").value'),
+        'A transcript added later.',
+      )
       await click('form.attach button')
       await wait(
         'document.querySelector("article").innerText.includes("A transcript added later.")',

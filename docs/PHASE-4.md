@@ -1,5 +1,8 @@
 # Phase 4 review
 
+> This guide records an earlier review build. For the current layout, note shortcuts and Connections, see the [Phase 5 walkthrough](PHASE-5.md).
+
+
 ## Try a real reading
 
 Open **Sources** at the top left and add an article, PDF or video. Switch the sidebar to **Files**. Pick a note, then open a second note with Cmd+click. The current source stays beside your writing. The **Reading note** button returns to the Markdown file associated with that reading. For a note without a source, start from a blank tab.
