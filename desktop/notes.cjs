@@ -57,17 +57,41 @@ function save(vault, rel, text, previous) {
 function readingPath(vault, name) {
   return path.relative(vault.root, vault.notePath(name)).split(path.sep).join('/')
 }
-function create(vault, title) {
+function directory(vault, parent) {
+  if (typeof parent !== 'string' || (parent && !allowed(parent + '/Note.md')))
+    throw Error('Choose a personal folder.')
+  // Reuse the full path and symlink checks for every ancestor.
+  if (!parent) return vault.root
+  let base = vault.root
+  for (const part of parent.split('/')) {
+    base = path.join(base, part)
+    const stat = fs.lstatSync(base, { throwIfNoEntry: false })
+    if (!stat?.isDirectory() || stat.isSymbolicLink())
+      throw Error('Choose an existing personal folder.')
+  }
+  return base
+}
+function create(vault, title, parent = 'Reconsider/Notes', folder = false) {
   if (
     typeof title !== 'string' ||
     !stem(title.trim()).trim() ||
     /[\\/:*?"<>|#\[\]\x00-\x1f]/.test(title) ||
-    title.startsWith('.')
+    title.trim().startsWith('.') ||
+    key(title.trim()) === 'node_modules'
   )
     throw Error('Enter a plain note title.')
-  const rel = 'Reconsider/Notes/' + stem(title.trim()) + '.md'
-  if (read(vault, rel) !== null) throw Error('A note with this name exists.')
-  save(vault, rel, '', null)
+  const base = directory(vault, parent)
+  const prefix = parent ? parent + '/' : ''
+  if (folder) {
+    const rel = prefix + title.trim()
+    if (!allowed(rel + '/Note.md')) throw Error('Choose a personal folder name.')
+    fs.mkdirSync(path.join(base, title.trim()))
+    return rel
+  }
+  const rel = prefix + stem(title.trim()) + '.md'
+  const file = safeFile(vault, rel)
+  if (fs.existsSync(file)) throw Error('A note with this name exists.')
+  writeNew(file, '')
   return rel
 }
 function references(text) {
@@ -88,7 +112,48 @@ function references(text) {
   }
   return refs
 }
+// Only the main process retains the local text index. Never put it in an agent packet.
+const cache = new WeakMap()
+function search(vault, query) {
+  if (typeof query !== 'string' || !query.trim()) return []
+  if (!cache.has(vault)) index(vault)
+  const parts = [
+    ...key(query.slice(0, 500)).matchAll(/(-?)(?:(file|path|content|tag):)?("[^"]+"|\S+)/g),
+  ]
+  const results = []
+  for (const [id, item] of cache.get(vault)) {
+    const body = item.body ?? read(vault, id)
+    if (body == null) continue
+    const lower = key(body)
+    let at = -1
+    const matches = parts.every(([, negative, mode, term]) => {
+      const word = term.replace(/^"|"$/g, '')
+      const title = key(path.posix.basename(id))
+      if (mode === 'tag' && !word.startsWith('#')) term = '#' + word
+      const pos = lower.indexOf(mode === 'tag' ? term.replaceAll('"', '') : word)
+      if (!negative && at < 0 && pos >= 0) at = pos
+      const found =
+        mode === 'file'
+          ? title.includes(word)
+          : mode === 'path'
+            ? key(id).includes(word)
+            : pos >= 0 || (!mode && title.includes(word))
+      return negative ? !found : found
+    })
+    if (matches)
+      results.push({
+        id,
+        title: basename(id),
+        snippet: at < 0 ? '' : body.slice(Math.max(0, at - 32), at + 105).replace(/\s+/g, ' '),
+      })
+  }
+  return results
+}
 function index(vault) {
+  const previous = cache.get(vault),
+    next = new Map(),
+    folders = []
+  let remaining = 32 * 1024 * 1024
   const nodes = [],
     edges = [],
     unresolved = []
@@ -101,15 +166,27 @@ function index(vault) {
       if (d.isDirectory()) {
         if (key(prefix) === 'reconsider/' && key(d.name) !== 'notes') continue
         try {
+          if (key(id) !== 'reconsider') folders.push(id)
           scan(path.join(dir, d.name), id + '/')
         } catch {
           skipped++
         }
       } else if (d.isFile() && allowed(id)) {
         try {
-          const body = read(vault, id)
-          data.set(id, references(body))
-          nodes.push({ id, title: basename(id) })
+          const stat = fs.lstatSync(path.join(dir, d.name))
+          const signature = [stat.ino, stat.ctimeMs, stat.mtimeMs, stat.size].join(':')
+          const old = previous?.get(id)
+          const item =
+            old?.signature === signature
+              ? old
+              : (() => {
+                  const body = read(vault, id)
+                  return { body, links: references(body), signature }
+                })()
+          remaining -= stat.size
+          next.set(id, remaining >= 0 ? item : { ...item, body: null })
+          data.set(id, item.links)
+          nodes.push({ id, title: basename(id), modified: stat.mtimeMs })
         } catch {
           skipped++
         }
@@ -140,7 +217,8 @@ function index(vault) {
         unresolved.push({ from, target })
     }
   }
-  return { nodes, edges, unresolved, skipped }
+  cache.set(vault, next)
+  return { nodes, edges, unresolved, skipped, folders }
 }
 function uri(vault, rel, mode = 'tab') {
   const file = safeFile(vault, rel)
@@ -154,4 +232,4 @@ function uri(vault, rel, mode = 'tab') {
     (mode === 'window' ? 'window' : 'tab')
   )
 }
-module.exports = { index, read, save, create, readingPath, uri }
+module.exports = { search, index, read, save, create, readingPath, uri }

@@ -1,101 +1,245 @@
-import React, { useMemo, useRef, useState } from 'react'
-import { forceSimulation, forceLink, forceManyBody, forceCollide, forceX, forceY } from 'd3-force'
-import { Minus, Plus, Scan, Search } from 'lucide-react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  Minus,
+  Plus,
+  Scan,
+  Search,
+  Settings,
+  X,
+  Maximize2,
+  PanelRightOpen,
+  Focus,
+} from 'lucide-react'
+import { defaults, network, layout } from './network.mjs'
 
 function wikiData(pages) {
   const nodes = pages.map((p) => ({ id: p.title, title: p.title }))
-  const edges = pages.flatMap((p) =>
-    p.related.filter((t) => t > p.title).map((to) => ({ from: p.title, to })),
-  )
+  const edges = pages.flatMap((p) => p.related.map((to) => ({ from: p.title, to })))
   return { nodes, edges }
 }
-function compute(data) {
-  if (!data.nodes.length) return { nodes: [], edges: [], labels: new Set() }
-  const degree = new Map()
-  for (const { from, to } of data.edges)
-    for (const id of [from, to]) degree.set(id, (degree.get(id) || 0) + 1)
-  const nodes = data.nodes.map((n) => ({
-    ...n,
-    count: degree.get(n.id) || 0,
-    r: 5 + Math.min(12, Math.sqrt(degree.get(n.id) || 0) * 1.8),
-  }))
-  const edges = data.edges.map(({ from, to }) => ({ source: from, target: to }))
-  const sim = forceSimulation(nodes)
-    .stop()
-    .force(
-      'links',
-      forceLink(edges)
-        .id((n) => n.id)
-        .distance(nodes.length < 10 ? 175 : 78)
-        .strength(0.14),
+
+function Controls({ settings: s, change, reset, close }) {
+  function range(key, title, min, max, step) {
+    return (
+      <label key={key}>
+        {title}
+        <input
+          type="range"
+          value={s[key]}
+          min={min}
+          max={max}
+          step={step}
+          onChange={(e) => change({ [key]: Number(e.target.value) })}
+        />
+      </label>
     )
-    .force('x', forceX(0).strength(0.065))
-    .force('y', forceY(0).strength(0.08))
-    .force('charge', forceManyBody().strength(-220))
-    .force(
-      'collisions',
-      forceCollide((n) => n.r + 9),
-    )
-  sim.tick(nodes.length > 500 ? 54 : 138)
-  const range = (key) => [
-    Math.min(...nodes.map((n) => n[key])),
-    Math.max(...nodes.map((n) => n[key])),
-  ]
-  const [x0, x1] = range('x'),
-    [y0, y1] = range('y')
-  const scale = Math.min(1.65, 650 / Math.max(x1 - x0, 1), 575 / Math.max(y1 - y0, 1))
-  for (const n of nodes) {
-    n.x = (n.x - (x0 + x1) / 2) * scale
-    n.y = (n.y - (y0 + y1) / 2) * scale
   }
-  const labels = new Set(),
-    placed = []
-  for (const n of [...nodes].sort((a, b) => b.count - a.count)) {
-    if (!placed.some((m) => Math.abs(m.x - n.x) < 185 && Math.abs(m.y - n.y) < 70)) {
-      labels.add(n.id)
-      placed.push(n)
-    }
-    if (placed.length >= 12) break
-  }
-  return { nodes, edges, labels }
+  const toggle = (key, title) => (
+    <label>
+      {title}
+      <input type="checkbox" checked={s[key]} onChange={() => change({ [key]: !s[key] })} />
+    </label>
+  )
+  return (
+    <section
+      className="graphOptions"
+      aria-label="Graph settings"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') close()
+      }}
+    >
+      <div className="row">
+        <strong>Graph settings</strong>
+        <button onClick={reset}>Reset</button>
+        <button title="Close graph settings" onClick={close}>
+          <X />
+        </button>
+      </div>
+      <details open>
+        <summary>Filters</summary>
+        <input
+          type="search"
+          placeholder="Filter by name or path…"
+          aria-label="Filter by name or path"
+          value={s.filter}
+          onChange={(e) => change({ filter: e.target.value })}
+        />
+        {toggle('unresolved', 'Unresolved links')}
+        {toggle('orphans', 'Orphans')}
+      </details>
+      <details>
+        <summary>Groups</summary>
+        {s.groups.map((group, i) => {
+          const set = (update) =>
+            change({ groups: s.groups.map((g, j) => (i === j ? { ...g, ...update } : g)) })
+          return (
+            <div key={i} className="row">
+              <input
+                type="search"
+                aria-label="Group path"
+                placeholder="Folder or name"
+                value={group.term}
+                onChange={(e) => set({ term: e.target.value })}
+              />
+              <input
+                aria-label="Group color"
+                type="color"
+                value={group.color}
+                onChange={(e) => set({ color: e.target.value })}
+              />
+              <button
+                title="Remove group"
+                onClick={() => change({ groups: s.groups.filter((g) => g !== group) })}
+              >
+                <X />
+              </button>
+            </div>
+          )
+        })}
+        <button onClick={() => change({ groups: [...s.groups, { term: '', color: '#8464cf' }] })}>
+          <Plus />
+          New group
+        </button>
+      </details>
+      <details>
+        <summary>Display</summary>
+        {toggle('arrows', 'Arrows')}
+        {range('labels', 'Text visibility', 0, 2, 0.1)}
+        {range('size', 'Node size', 0.5, 3, 0.1)}
+        {range('line', 'Link thickness', 0.25, 4, 0.25)}
+      </details>
+      <details>
+        <summary>Forces</summary>
+        {range('center', 'Center force', 0.05, 1, 0.05)}
+        {range('repel', 'Repel force', 1, 25, 1)}
+        {range('attraction', 'Link force', 0.1, 1, 0.1)}
+        {range('length', 'Link distance', 40, 400, 10)}
+      </details>
+    </section>
+  )
 }
 
-export function Graph({ data, pages, note, select, openWiki }) {
-  const [kind, setKind] = useState('Notes')
+function splitLabel(title) {
+  if (title.length < 26) return [title]
+  let end = title.lastIndexOf(' ', 26)
+  if (end < 10) end = 25
+  const rest = title.slice(end).trim()
+  return [title.slice(0, end), rest.length > 27 ? rest.slice(0, 26) + '…' : rest]
+}
+
+export function Graph({
+  data,
+  pages,
+  note,
+  select,
+  create,
+  openWiki,
+  expanded,
+  toggle,
+  settings: s,
+  setSettings,
+  kind,
+  setKind,
+}) {
   const [query, setQuery] = useState('')
   const [zoom, setZoom] = useState(1)
   const [offset, setOffset] = useState([0, 0])
   const [hover, setHover] = useState('')
   const [local, setLocal] = useState(false)
-  const drag = useRef(null)
+  const [depth, setDepth] = useState(1)
+  const [options, setOptions] = useState(false)
+  const [size, setSize] = useState([800, 620])
+  const [dragged, setDragged] = useState({})
+  const drag = useRef(null),
+    stage = useRef(),
+    suppress = useRef(false)
+  const [width, height] = size
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) =>
+      setSize([Math.max(entry.contentRect.width, 1), Math.max(entry.contentRect.height, 1)]),
+    )
+    setSize([Math.max(stage.current.clientWidth, 1), Math.max(stage.current.clientHeight, 1)])
+    observer.observe(stage.current)
+    return () => observer.disconnect()
+  }, [])
   const isWiki = kind === 'Wiki'
   const all = useMemo(() => (isWiki ? wikiData(pages) : data), [data, isWiki, pages])
-  const around = useMemo(() => {
-    if (!local || !note || isWiki) return all
-    const edges = all.edges.filter((e) => e.from === note || e.to === note)
-    const ids = new Set([note, ...edges.flatMap((e) => [e.from, e.to])])
-    return { edges, nodes: all.nodes.filter((n) => ids.has(n.id)) }
-  }, [all, note, local, isWiki])
-  const graph = useMemo(() => compute(around), [around])
+  const around = useMemo(
+    () => network(all, s, local && !isWiki ? note : null, depth),
+    [all, note, local, depth, isWiki, s.orphans, s.unresolved, s.filter],
+  )
+  const graph = useMemo(
+    () => layout(around, s, width, height),
+    [around, s.length, s.center, s.repel, s.attraction, width, height],
+  )
   const matches = query
     ? graph.nodes.filter((n) => n.id.toLowerCase().includes(query.toLowerCase()))
     : []
-  const focus = hover || matches[0]?.id || (!isWiki && !query ? note : '')
-  const linked = new Set(
-    around.edges.filter((e) => e.from === focus || e.to === focus).flatMap((e) => [e.from, e.to]),
-  )
-  const reset = () => {
+  const focus = hover || matches[0]?.id || (local && !isWiki ? note : '')
+  const linked = around.neighbors.get(focus)
+  const active = graph.nodes.find((n) => n.id === focus)
+  function reset() {
     setZoom(1)
     setOffset([0, 0])
+    setDragged({})
   }
-  function pick(id) {
+  function pick(n, e) {
+    if (suppress.current) return
     setQuery('')
     setHover('')
-    if (isWiki) openWiki(id)
-    else select(id)
+    if (n.missing) create(n.title)
+    else if (isWiki) openWiki(n.id)
+    else select(n.id, e.metaKey || e.ctrlKey)
   }
-  function changeZoom(delta) {
-    setZoom((z) => Math.min(5, Math.max(0.5, z + delta)))
+  function scale(factor, x = 0, y = 0) {
+    const next = Math.min(8, Math.max(0.25, zoom * factor))
+    setOffset([x + ((offset[0] - x) * next) / zoom, y + ((offset[1] - y) * next) / zoom])
+    setZoom(next)
+  }
+  function point(n) {
+    const { x, y } = Object.hasOwn(dragged, n.id) ? dragged[n.id] : n
+    return [x * zoom + offset[0] + width / 2, y * zoom + offset[1] + height / 2]
+  }
+  const radius = (n) => n.r * s.size * Math.sqrt(zoom)
+  const dense = graph.nodes.length > 35
+  const font = Math.min(15, (dense ? 9.5 : 12) * Math.sqrt(zoom))
+  const labels = []
+  const occupied = []
+  const priority = (n) => (n === active ? Infinity : linked?.has(n.id) ? 10000 + n.cites : n.cites)
+  for (const n of [...graph.nodes].sort((a, b) => priority(b) - priority(a))) {
+    const [x, y] = point(n)
+    if (x < 0 || x > width || y < 0 || y > height) continue
+    const highlight = active === n || linked?.has(n.id)
+    if (!highlight && !s.labels) continue
+    const lines = splitLabel(n.title)
+    const w = Math.max(...lines.map((l) => l.length)) * font * 0.52 + 6
+    const h = font * 1.2 * lines.length
+    const left = Math.min(width - w - 2, Math.max(2, x - w / 2))
+    const top = y + radius(n) + 4 + h > height ? y - radius(n) - h - 4 : y + radius(n) + 4
+    if (
+      occupied.some((b) => left < b.right && left + w > b.left && top < b.bottom && top + h > b.top)
+    )
+      continue
+    occupied.push({ left, right: left + w, top, bottom: top + h })
+    const opacity = highlight
+      ? 1
+      : active
+        ? 0.15
+        : Math.min(1, (dense ? 0.43 : 0.92) * zoom * s.labels)
+    labels.push(
+      <text
+        key={n.id}
+        textAnchor="middle"
+        className={n === active ? 'currentLabel' : ''}
+        style={{ fontSize: font, opacity }}
+      >
+        {lines.map((line, i) => (
+          <tspan key={i} x={left + w / 2} y={top + font * (1 + i * 1.2)}>
+            {line}
+          </tspan>
+        ))}
+      </text>,
+    )
   }
   return (
     <div className="graph">
@@ -103,11 +247,13 @@ export function Graph({ data, pages, note, select, openWiki }) {
         <div className="row">
           {['Notes', 'Wiki'].map((t) => (
             <button
-              className={kind === t ? 'selected' : ''}
               key={t}
+              className={kind === t ? 'selected' : ''}
               onClick={() => {
-                reset()
                 setKind(t)
+                setLocal(false)
+                setHover('')
+                reset()
                 setQuery('')
               }}
             >
@@ -116,10 +262,13 @@ export function Graph({ data, pages, note, select, openWiki }) {
           ))}
         </div>
         <small>
-          {around.nodes.length} {isWiki ? 'topics' : 'notes'} · {around.edges.length} links
+          {around.nodes.length} {isWiki ? 'topics' : 'nodes'} · {around.edges.length} links
         </small>
+        <button title={expanded ? 'Show note pane' : 'Expand graph'} onClick={toggle}>
+          {expanded ? <PanelRightOpen /> : <Maximize2 />}
+        </button>
       </div>
-      <div className="graphStage">
+      <div className="graphStage" ref={stage}>
         <div className="graphFind">
           <div className="search">
             <Search />
@@ -129,7 +278,7 @@ export function Graph({ data, pages, note, select, openWiki }) {
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Find in graph"
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && matches.length) pick(matches[0].id)
+                if (e.key === 'Enter' && matches.length) pick(matches[0], e)
                 if (e.key === 'Escape') setQuery('')
               }}
             />
@@ -137,7 +286,7 @@ export function Graph({ data, pages, note, select, openWiki }) {
           {query && (
             <div className="results">
               {matches.slice(0, 7).map((n) => (
-                <button key={n.id} title={n.id} onClick={() => pick(n.id)}>
+                <button key={n.id} title={n.id} onClick={(e) => pick(n, e)}>
                   {n.title}
                 </button>
               ))}
@@ -145,130 +294,201 @@ export function Graph({ data, pages, note, select, openWiki }) {
             </div>
           )}
         </div>
-        {note && !isWiki && (
-          <button
-            className={'localGraph ' + (local ? 'selected' : '')}
-            onClick={() => {
-              setLocal(!local)
+        <div className="graphActions">
+          <button title="Graph settings" onClick={() => setOptions(!options)}>
+            <Settings />
+          </button>
+          {note && !isWiki && (
+            <button
+              title={local ? 'Show all notes' : 'Show local graph'}
+              className={'localGraph ' + (local ? 'selected' : '')}
+              onClick={() => {
+                setLocal(!local)
+                reset()
+              }}
+            >
+              <Focus />
+            </button>
+          )}
+          {local && note && !isWiki && (
+            <select
+              aria-label="Local graph depth"
+              value={depth}
+              onChange={(e) => setDepth(Number(e.target.value))}
+            >
+              {[1, 2, 3].map((d) => (
+                <option key={d}>{d}</option>
+              ))}
+            </select>
+          )}
+        </div>
+        {options && (
+          <Controls
+            settings={s}
+            change={(changes) => setSettings({ ...s, ...changes })}
+            reset={() => {
+              setSettings(defaults)
               reset()
             }}
-          >
-            {local ? 'Show all' : 'Nearby only'}
-          </button>
+            close={() => setOptions(false)}
+          />
         )}
         {!graph.nodes.length ? (
           <div className="empty">
-            <h2>{isWiki ? 'No wiki topics yet' : 'No notes yet'}</h2>
+            <h2>
+              {all.nodes.length
+                ? 'No matching nodes'
+                : isWiki
+                  ? 'No wiki topics yet'
+                  : 'No notes yet'}
+            </h2>
             <p>
-              {isWiki
-                ? 'Update the wiki from a reading to see its topics here.'
-                : 'Create a note or choose your Obsidian vault.'}
+              {all.nodes.length
+                ? 'Try clearing your graph filters.'
+                : isWiki
+                  ? 'Update the wiki from a reading to see its topics here.'
+                  : 'Create a note or choose your Obsidian vault.'}
             </p>
           </div>
         ) : (
           <svg
             className="map"
-            viewBox="-420 -370 840 740"
             aria-label="Interactive knowledge graph"
-            onWheel={(e) => changeZoom(e.deltaY < 0 ? 0.12 : -0.12)}
+            onWheel={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect()
+              scale(
+                Math.exp(-Math.max(-100, Math.min(100, e.deltaY)) * 0.003),
+                e.clientX - rect.left - width / 2,
+                e.clientY - rect.top - height / 2,
+              )
+            }}
             onPointerDown={(e) => {
-              if (e.target.closest('g[data-node]')) return
-              drag.current = { x: e.clientX, y: e.clientY, offset }
-              e.currentTarget.setPointerCapture(e.pointerId)
+              suppress.current = false
+              const target = e.target.closest('g[data-node]')
+              const n = graph.nodes.find((n) => n.id === target?.dataset.node)
+              drag.current = {
+                x: e.clientX,
+                y: e.clientY,
+                offset,
+                n: n && (Object.hasOwn(dragged, n.id) ? dragged[n.id] : n),
+              }
+              ;(target || e.currentTarget).setPointerCapture(e.pointerId)
             }}
             onPointerMove={(e) => {
-              if (!drag.current) return
-              const d = drag.current,
-                k = e.currentTarget.getScreenCTM().a
-              setOffset([d.offset[0] + (e.clientX - d.x) / k, d.offset[1] + (e.clientY - d.y) / k])
+              const d = drag.current
+              if (!d) return
+              const x = e.clientX - d.x,
+                y = e.clientY - d.y
+              if (!suppress.current && Math.abs(x) + Math.abs(y) < 4) return
+              suppress.current = true
+              if (d.n)
+                setDragged({
+                  ...dragged,
+                  [d.n.id]: { id: d.n.id, x: d.n.x + x / zoom, y: d.n.y + y / zoom },
+                })
+              else setOffset([d.offset[0] + x, d.offset[1] + y])
             }}
             onLostPointerCapture={() => {
               drag.current = null
+              setTimeout(() => {
+                suppress.current = false
+              }, 0)
             }}
           >
-            <g transform={'translate(' + offset.join(' ') + ') scale(' + zoom + ')'}>
-              {graph.edges.map(({ source: s, target: t }, i) => (
+            <defs>
+              <marker
+                id="tip"
+                viewBox="0 0 8 8"
+                refX="7"
+                refY="4"
+                markerUnits="userSpaceOnUse"
+                markerWidth="7"
+                markerHeight="7"
+                orient="auto-start-reverse"
+              >
+                <path d="M0 0 L8 4 L0 8 Z" fill="#aaa" />
+              </marker>
+            </defs>
+            {graph.edges.map(({ source: a, target: b, both }, i) => {
+              const [x, y] = point(a),
+                [u, v] = point(b)
+              const len = Math.max(1, Math.hypot(u - x, v - y)),
+                dx = (u - x) / len,
+                dy = (v - y) / len
+              const hot = a === active || b === active
+              return (
                 <line
                   key={i}
-                  x1={s.x}
-                  y1={s.y}
-                  x2={t.x}
-                  y2={t.y}
-                  className={s.id === focus || t.id === focus ? 'active' : ''}
+                  x1={x + dx * radius(a)}
+                  y1={y + dy * radius(a)}
+                  x2={u - dx * radius(b)}
+                  y2={v - dy * radius(b)}
+                  style={{
+                    strokeWidth: s.line * (hot ? 1.55 : 0.78),
+                    opacity: active && !hot ? 0.19 : 1,
+                  }}
+                  className={hot ? 'active' : ''}
+                  markerEnd={s.arrows ? 'url(#tip)' : undefined}
+                  markerStart={s.arrows && both ? 'url(#tip)' : undefined}
                 />
-              ))}
-              {graph.nodes.map((n) => {
-                const active = n.id === focus,
-                  neighbor = linked.has(n.id)
-                return (
-                  <g
-                    data-node={n.id}
-                    key={n.id}
-                    transform={'translate(' + n.x + ' ' + n.y + ')'}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={n.title}
-                    className={active ? 'focused' : neighbor ? 'near' : ''}
-                    onMouseEnter={() => setHover(n.id)}
-                    onMouseLeave={() => setHover('')}
-                    onClick={() => pick(n.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') pick(n.id)
+              )
+            })}
+            {graph.nodes.map((n) => {
+              const [x, y] = point(n)
+              const group = s.groups.find(
+                (g) => g.term.trim() && n.id.toLowerCase().includes(g.term.trim().toLowerCase()),
+              )
+              return (
+                <g
+                  data-node={n.id}
+                  key={n.id}
+                  transform={'translate(' + x + ' ' + y + ')'}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={n.title}
+                  className={
+                    active === n ? 'focused' : linked?.has(n.id) ? 'near' : active ? 'dim' : ''
+                  }
+                  onMouseEnter={() => setHover(n.id)}
+                  onMouseLeave={() => setHover('')}
+                  onFocus={() => setHover(n.id)}
+                  onBlur={() => setHover('')}
+                  onClick={(e) => pick(n, e)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') pick(n, e)
+                  }}
+                >
+                  <title>
+                    {n.title} · {n.cites} incoming · {n.count} connections
+                  </title>
+                  <circle
+                    r={radius(n)}
+                    style={{
+                      fill: n === active ? '#8258e8' : n.missing ? '#c2c2c2' : group?.color,
                     }}
-                  >
-                    <title>
-                      {n.title} · {n.count} links
-                    </title>
-                    <circle r={n.r + (active ? 4 : 0)} />
-                  </g>
-                )
-              })}
-              <g className="nodeLabels">
-                {graph.nodes
-                  .filter(
-                    (n) =>
-                      n.id === focus ||
-                      graph.labels.has(n.id) ||
-                      zoom > 2.4 ||
-                      (linked.has(n.id) && linked.size < 8),
-                  )
-                  .sort((a, b) => Number(a.id === focus) - Number(b.id === focus))
-                  .map((n) => {
-                    const label = n.title.length > 20 ? n.title.slice(0, 19) + '…' : n.title
-                    const x = Math.min(320, Math.max(-320, n.x))
-                    return (
-                      <text
-                        key={n.id}
-                        x={x}
-                        y={n.y + n.r + 21}
-                        className={n.id === focus ? 'currentLabel' : ''}
-                        textAnchor="middle"
-                        style={{ fontSize: Math.max(9, 16 / Math.sqrt(zoom)) }}
-                      >
-                        {label}
-                      </text>
-                    )
-                  })}
-              </g>
-            </g>
+                  />
+                </g>
+              )
+            })}
+            <g className="nodeLabels">{labels}</g>
           </svg>
         )}
         <div className="mapTools">
           {[
-            ['Zoom out', Minus, () => changeZoom(-0.25)],
+            ['Zoom out', Minus, () => scale(0.8)],
             ['Fit graph', Scan, reset],
-            ['Zoom in', Plus, () => changeZoom(0.25)],
-          ].map(([label, Icon, action]) => (
-            <button title={label} key={label} onClick={action}>
+            ['Zoom in', Plus, () => scale(1.25)],
+          ].map(([label, Icon, fn]) => (
+            <button title={label} key={label} onClick={fn}>
               <Icon />
             </button>
           ))}
         </div>
       </div>
       <div className="graphFoot">
-        {hover
-          ? graph.nodes.find((n) => n.id === hover)?.title
-          : 'Select a node to open it · Drag to pan · Scroll to zoom'}
+        {active
+          ? active.title + ' · ' + active.cites + ' incoming · ' + active.count + ' connections'
+          : 'Select a node to open it · Drag to rearrange · Scroll to zoom'}
         {!isWiki && data.skipped > 0 ? ' · ' + data.skipped + ' skipped' : ''}
       </div>
     </div>

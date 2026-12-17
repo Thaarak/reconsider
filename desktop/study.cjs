@@ -178,4 +178,4 @@ function save(vault, { name, mode, recall, rating, turns }) {
   writeNew(path.join(vault.dir('Practice'), file), body)
   return file
 }
-module.exports = { modes, turn, prepare, check, search, save, rank, chunks }
+module.exports = { wikiItems, modes, turn, prepare, check, search, save, rank, chunks }

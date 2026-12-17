@@ -64,7 +64,9 @@ function Preview({ id, value, data, select, create }) {
               <button
                 className="internal"
                 title={target || 'Create linked note'}
-                onClick={() => (target ? select(target) : create(link.split(/[|#]/)[0]))}
+                onClick={(e) =>
+                  target ? select(target, e.metaKey || e.ctrlKey) : create(link.split(/[|#]/)[0])
+                }
               >
                 {children}
               </button>
@@ -88,6 +90,7 @@ export function NoteEditor({
   text,
   change,
   writer,
+  actions,
   busy,
   status,
   cite,
@@ -97,6 +100,8 @@ export function NoteEditor({
   goBack,
 }) {
   const [preview, setPreview] = useState(initialPreview)
+  const [find, setFind] = useState(null)
+  const findInput = useRef()
   const [list, setList] = useState(!id)
   const [query, setQuery] = useState('')
   const [links, setLinks] = useState(false)
@@ -141,6 +146,7 @@ export function NoteEditor({
     input.focus()
   }
   function key(e) {
+    if (find !== null && e.key === 'Escape') setFind(null)
     if (choices && ['Enter', 'Tab', 'ArrowDown', 'ArrowUp', 'Escape'].includes(e.key)) {
       e.preventDefault()
       if (e.key === 'Escape') setNeedle(null)
@@ -164,10 +170,48 @@ export function NoteEditor({
   useEffect(() => {
     if (list) picker.current?.focus()
   }, [list])
-  function choose(path) {
+  function toggle() {
+    setList(false)
+    setFind(null)
+    setPreview(!preview)
+    setNeedle(null)
+    if (preview) requestAnimationFrame(() => writer.current?.focus())
+  }
+  React.useImperativeHandle(actions, () => ({
+    toggle,
+    find: () => {
+      setList(false)
+      setPreview(false)
+      setNeedle(null)
+      setFind(find || '')
+      requestAnimationFrame(() => {
+        findInput.current?.focus()
+        findInput.current?.select()
+      })
+    },
+  }))
+  function locate(reverse) {
+    const input = writer.current
+    if (!input || !find) return
+    const body = input.value.toLowerCase(),
+      q = find.toLowerCase()
+    let at = reverse
+      ? body.lastIndexOf(q, input.selectionStart - 1)
+      : body.indexOf(q, input.selectionEnd)
+    if (at < 0 || (reverse && input.selectionStart === 0))
+      at = reverse ? body.lastIndexOf(q) : body.indexOf(q)
+    if (at < 0) return
+    input.focus()
+    input.setSelectionRange(at, at + q.length)
+    input.scrollTop = Math.max(
+      0,
+      (input.scrollHeight * at) / input.value.length - input.clientHeight / 2,
+    )
+  }
+  function choose(path, other = false) {
     setList(false)
     setLinks(false)
-    if (id !== path) open(path)
+    if (id !== path || other) open(path, false, other)
   }
   return (
     <div className="editor">
@@ -181,15 +225,14 @@ export function NoteEditor({
           {id?.includes('/') ? id.slice(0, id.lastIndexOf('/')) : 'Browse notes'}
           <ChevronDown />
         </button>
-        <span role="status">{id ? status : ''}</span>
+        <span
+          role="status"
+          title={id ? (status === 'Saved' ? 'Saved to ' : 'Vault file · ') + id : undefined}
+        >
+          {id ? status : ''}
+        </span>
         {id && !list && (
-          <button
-            title={preview ? 'Edit Markdown' : 'Preview Markdown'}
-            onClick={() => {
-              setPreview(!preview)
-              setNeedle(null)
-            }}
-          >
+          <button title={preview ? 'Edit Markdown' : 'Preview Markdown'} onClick={toggle}>
             {preview ? <PenLine /> : <Eye />}
           </button>
         )}
@@ -230,7 +273,7 @@ export function NoteEditor({
             </button>
           )}
           {files.map((n) => (
-            <button key={n.id} onClick={() => choose(n.id)}>
+            <button key={n.id} onClick={(e) => choose(n.id, e.metaKey || e.ctrlKey)}>
               <strong>{n.title}</strong>
               <small>{n.id}</small>
             </button>
@@ -260,7 +303,11 @@ export function NoteEditor({
               {[...incoming, ...outgoing].map((e) => {
                 const dest = e.from === id ? e.to : e.from
                 return (
-                  <button key={JSON.stringify(e)} onClick={() => choose(dest)} title={dest}>
+                  <button
+                    key={JSON.stringify(e)}
+                    onClick={(e) => choose(dest, e.metaKey || e.ctrlKey)}
+                    title={dest}
+                  >
                     {e.from === id ? '→' : '←'} {nameOf(dest)}
                   </button>
                 )
@@ -271,6 +318,35 @@ export function NoteEditor({
                   Create {e.target}
                 </button>
               ))}
+            </div>
+          )}
+          {find !== null && (
+            <div className="findNote row">
+              <input
+                ref={findInput}
+                type="search"
+                aria-label="Find in current note"
+                placeholder="Find in note"
+                value={find}
+                onChange={(e) => setFind(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') locate(e.shiftKey)
+                  if (e.key === 'Escape') {
+                    setFind(null)
+                    writer.current?.focus()
+                  }
+                }}
+              />
+              <small>{find ? text.toLowerCase().split(find.toLowerCase()).length - 1 : 0}</small>
+              <button title="Previous match" onClick={() => locate(true)}>
+                ↑
+              </button>
+              <button title="Next match" onClick={() => locate(false)}>
+                ↓
+              </button>
+              <button title="Close find" onClick={() => setFind(null)}>
+                ×
+              </button>
             </div>
           )}
           {preview ? (

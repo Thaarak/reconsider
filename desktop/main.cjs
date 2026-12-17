@@ -9,10 +9,20 @@ const bridge = require('./bridge.cjs')
 const study = require('./study.cjs')
 const agent = require('./agent.cjs')
 const { generate, request } = require('./ai.cjs')
+const { watch } = require('./watch.cjs')
+const revisit = require('./revisit.cjs')
 const sample = require('./sample.cjs')
 
 app.setName('Reconsider')
 let win, vault, demo, config
+let unwatch
+function watchFolder() {
+  unwatch?.()
+  unwatch = watch(vault.root, (root) => {
+    if (root === vault.root && win && !win.isDestroyed()) win.webContents.send('vaultChanged', root)
+  })
+}
+app.on('will-quit', () => unwatch?.())
 let closing = false
 let bridgeFile,
   shared,
@@ -31,6 +41,7 @@ function describe() {
     demo: vault.root === demo,
     sources: vault.sources(),
     positions: vault.positions(),
+    reviews: revisit.history(vault),
     sample: sample.name,
   }
 }
@@ -43,6 +54,7 @@ function choose(root) {
   next.positions()
   fs.writeFileSync(config, next.root)
   vault = next
+  watchFolder()
   return describe()
 }
 
@@ -144,7 +156,12 @@ function current(root) {
 register('graph', (root) => notes.index(current(root)))
 register('readNote', (root, rel) => notes.read(current(root), rel))
 register('writeNote', (root, rel, text, before) => notes.save(current(root), rel, text, before))
-register('createNote', (root, title) => notes.create(current(root), title))
+register('createNote', (root, title, parent, folder) =>
+  notes.create(current(root), title, parent, folder),
+)
+register('searchNotes', (root, query) => notes.search(current(root), query))
+register('connections', (root, name, pdf) => revisit.find(current(root), name, pdf))
+register('saveReview', (root, review) => revisit.save(current(root), review))
 let bounds
 register('native', async (root, rel, pair) => {
   const url = notes.uri(current(root), rel, 'window')
@@ -279,9 +296,18 @@ else {
     demo = fs.realpathSync(samplePath)
     Menu.setApplicationMenu(
       Menu.buildFromTemplate([
-        ...(process.platform === 'darwin' ? [{ role: 'appMenu' }] : [{ role: 'fileMenu' }]),
+        ...(process.platform === 'darwin'
+          ? [{ role: 'appMenu' }]
+          : [{ label: 'File', submenu: [{ role: 'quit' }] }]),
         { role: 'editMenu' },
-        { role: 'windowMenu' },
+        {
+          label: 'Window',
+          submenu: [
+            { role: 'minimize' },
+            { role: 'zoom' },
+            ...(process.platform === 'darwin' ? [{ role: 'front' }] : []),
+          ],
+        },
       ]),
     )
     vault = new Vault(demo)
@@ -298,6 +324,7 @@ else {
       }
     }
     openWindow()
+    watchFolder()
   })
   app.on('window-all-closed', () => app.quit())
 }

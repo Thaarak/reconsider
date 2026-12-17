@@ -582,9 +582,6 @@ dialog button {
   display: block;
 }
 @media (max-width: 1150px) {
-  .shell:not(.collapsed) {
-    grid-template-columns: 192px minmax(0, 1fr);
-  }
   .brand {
     font-size: 20px;
     gap: 7px;
@@ -964,8 +961,7 @@ dialog select,
   background: radial-gradient(circle at center, #fff, #f6f6fc);
 }
 .graphFind,
-.mapTools,
-.localGraph {
+.mapTools {
   position: absolute;
   z-index: 2;
 }
@@ -978,11 +974,6 @@ dialog select,
 .graphFind .search {
   margin: 0;
   background: #fffe;
-}
-.localGraph {
-  right: 14px;
-  top: 15px;
-  font-size: 12px;
 }
 .mapTools,
 .results,
@@ -1018,42 +1009,8 @@ dialog select,
   cursor: grab;
   user-select: none;
 }
-.map line {
-  stroke: #c6c8de;
-  stroke-width: 1;
-  opacity: 0.64;
-}
-.map line.active {
-  stroke: #684fcb;
-  stroke-width: 2.3;
-  opacity: 1;
-}
 .map g[data-node] {
   cursor: pointer;
-}
-.map circle {
-  fill: #948ac9;
-  stroke: white;
-  stroke-width: 1.6;
-}
-.map .near circle {
-  fill: #5143ab;
-}
-.map .focused circle {
-  fill: #e6844d;
-  stroke: #fde3cc;
-  stroke-width: 5;
-}
-.map text {
-  fill: #565675;
-  pointer-events: none;
-  stroke: #fbfbff;
-  stroke-width: 4px;
-  paint-order: stroke;
-}
-.map .focused text {
-  fill: var(--ink);
-  font-weight: 650;
 }
 .editor {
   position: relative;
@@ -1395,14 +1352,6 @@ dialog .agentBox .row:first-child {
   text-align: center;
   padding: 8px 10px;
   background: #f4f1fc;
-}
-.map .nodeLabels text {
-  paint-order: stroke;
-  stroke-width: 5px;
-}
-.map .nodeLabels text.currentLabel {
-  fill: #272045;
-  font-weight: 700;
 }
 .agentPrompt {
   overflow-wrap: anywhere;

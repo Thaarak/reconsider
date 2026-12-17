@@ -9,6 +9,7 @@ app.setPath('userData', base)
 const delay = (t) => new Promise((resolve) => setTimeout(resolve, t))
 app.on('browser-window-created', (_, window) => {
   const web = window.webContents
+  web.setBackgroundThrottling(false)
   web.once('did-finish-load', async () => {
     const js = (code) => web.executeJavaScript(code)
     const click = async (selector) => {
@@ -50,6 +51,48 @@ app.on('browser-window-created', (_, window) => {
       await click('.wikiAction')
       await click('.sampleButton')
       await wait('!!document.querySelector(".evidence")')
+      const key = async (keyCode, modifiers = []) => {
+        await js('window.focus()')
+        web.sendInputEvent({ type: 'keyDown', keyCode, modifiers })
+        web.sendInputEvent({ type: 'keyUp', keyCode, modifiers })
+        await delay(180)
+      }
+      const mod = process.platform === 'darwin' ? 'meta' : 'control'
+      // The new reading should find older evidence even before it is added to the wiki.
+      const sampleRoot = path.join(base, 'Sample vault')
+      const sampleVault = new (require('../desktop/vault.cjs').Vault)(sampleRoot)
+      sampleVault.addPosition('The dawn chorus.md', {
+        claim: 'Traffic explains it.',
+        reason: 'Rushing cars',
+        test: 'Traffic patterns stayed stable',
+      })
+      await click('.files button[title="A quieter dawn.md"]')
+      await click('.findConnections')
+      await wait('!!document.querySelector(".topicLink")')
+      assert.equal(
+        await js(
+          'document.querySelector(".connections").innerText.includes("Traffic explains it.")',
+        ),
+        false,
+      )
+      await click('.revisit')
+      assert.equal(await js('document.querySelector(".revealPrior").disabled'), true)
+      await type('.connections textarea', 'The dimmed sites started later.')
+      await click('.revealPrior')
+      assert.ok(
+        await js(
+          'document.querySelector(".connections").innerText.includes("Traffic explains it.")',
+        ),
+      )
+      await click('.decisions button:nth-child(2)')
+      await type('.connections label:last-of-type textarea', 'Both factors could matter.')
+      await click('.saveReview')
+      await wait('!!document.querySelector(".connections [role=status]")')
+      await click('.connections button[title="Close connections"]')
+      assert.equal(sampleVault.positions().length, 1)
+      assert.equal(require('../desktop/revisit.cjs').history(sampleVault).length, 1)
+      await click('.wikiNav')
+
       await click('.topicList button:last-child')
       await js('window.confirm=()=>true;true')
       await click('.history button')
@@ -77,6 +120,65 @@ app.on('browser-window-created', (_, window) => {
         fs.readFileSync(path.join(root, 'Field notes.md'), 'utf8'),
         'A new connection [[Ecology]]',
       )
+      // Keyboard shortcuts are native Electron input events, including Cmd+W.
+      await key('T', [mod])
+      await wait('!!document.querySelector(".newTab")')
+      await key('N', [mod])
+      await wait('!!document.querySelector(".paletteSearch input")')
+      await type('.paletteSearch input', 'Notebook')
+      await delay(100)
+      await key('Enter')
+      await wait('!!document.querySelector(".onlyNote textarea")')
+      const notebook = path.join(root, 'Notebook.md')
+      await type('.editor textarea', 'One prompt [[Ecology]]')
+      await key('S', [mod])
+      await wait('document.querySelector(".noteMeta").innerText.includes("Saved")')
+      assert.equal(fs.readFileSync(notebook, 'utf8'), 'One prompt [[Ecology]]')
+      fs.writeFileSync(notebook, 'Another editor made a change.')
+      await wait(
+        'document.querySelector(".editor textarea").value==="Another editor made a change."',
+      )
+      await type('.editor textarea', 'Local draft')
+      fs.writeFileSync(notebook, 'External draft')
+      await wait('document.querySelector(".noteMeta").innerText.includes("Unsaved")')
+      assert.equal(await js('document.querySelector(".editor textarea").value'), 'Local draft')
+      assert.equal(fs.readFileSync(notebook, 'utf8'), 'External draft')
+      dialog.showMessageBox = async () => ({ response: 1 })
+      await click('.error button')
+      await wait('document.querySelector(".editor textarea").value==="External draft"')
+      await key('E', [mod])
+      await wait('!!document.querySelector(".onlyNote .notePreview")')
+      await key('F', [mod])
+      await wait('!!document.querySelector(".findNote input")')
+      await type('.findNote input', 'draft')
+      await delay(100)
+      await key('Enter')
+      assert.equal(await js('document.querySelector(".editor textarea").selectionStart'), 9)
+      await key('Escape')
+      await key('F', [mod, 'shift'])
+      await type('.explorer .search input', '"external draft"')
+      await wait('document.querySelector(".searchResults strong")?.innerText==="Notebook"')
+      await key('O', [mod])
+      await type('.paletteSearch input', 'Field notes')
+      await delay(100)
+      await key('Enter', [mod])
+      await wait('document.querySelectorAll("[role=tab]").length===3')
+      await key('W', [mod])
+      await wait('document.querySelectorAll("[role=tab]").length===2')
+      await key('T', [mod, 'shift'])
+      await wait('document.querySelectorAll("[role=tab]").length===3')
+      await key('P', [mod])
+      await type('.paletteSearch input', 'open graph')
+      await delay(100)
+      await key('Enter')
+      await wait('document.querySelectorAll(".map circle").length===3')
+      await click('button[title="Graph settings"]')
+      await type('.graphOptions input[type="search"]', 'Ecology')
+      await wait('document.querySelectorAll(".map circle").length===1')
+      await click('.graphOptions button')
+      await wait('document.querySelectorAll(".map circle").length===3')
+      await click('button[title="Close graph settings"]')
+
       const pdf = path.join(base, 'Paper.pdf')
       fs.writeFileSync(pdf, await web.printToPDF({}))
       dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [pdf] })
