@@ -16,7 +16,7 @@ Positions are optional. Reading and writing should feel complete even when a rea
 | Reconsider/Wiki | Selected AI | Topic pages with citations, comparisons, relationships, index and revision history |
 | Reconsider/Practice | App and reader | Recall attempts, discussions and review history with speaker attribution |
 
-A vault can be a regular folder. Obsidian is optional. The personal graph follows reader-authored links. The wiki graph follows generated links. A review overlay can color wiki topics using actual practice history. Native Obsidian's unfiltered graph includes files across folders. Document folder filters when the wiki ships.
+A vault can be a regular folder. Obsidian is optional. The personal graph follows reader-authored links. The wiki graph follows generated links. A future review overlay could color wiki topics using actual practice history. Native Obsidian's unfiltered graph includes files across folders.
 
 The AI may read selected sources and personal writing. Only the reader saves personal prose and positions. Restrict AI writes to the wiki, validate every path and citation, and keep recoverable revisions. A missing source should be marked as missing. The reader's recollection of a paper and the paper itself have different evidentiary value.
 
@@ -51,11 +51,13 @@ Hide the source and note for an optional recall attempt. Reveal the relevant pas
 
 **Review** — Does the reader contribute the reasoning? Can they apply the idea to a fresh example several days later?
 
-### 4. Revisit a position (proposal pending review)
+### 4. Navigate the vault and revisit earlier ideas
 
-Retrieve earlier positions whose stated tests might match a new source. Explain the match with both passages, include evidence from related wiki pages, and let the reader dismiss weak matches. Capture a fresh view before revealing the prior one. Preserve a dated history including decisions to keep the same view.
+The [Phase 4 walkthrough](PHASE-4.md) covers in-place editing, live refresh, the file explorer, quick switcher, command palette, tabs and weighted graph. Keep the reading open while moving between personal notes. Let the reader choose when to switch to native Obsidian.
 
-**Review** — Compare a relevant follow-up and a superficially similar distraction. Does the workspace reopen the right discussion and show why?
+Connections compares a reading with older cited wiki entries on the device. If a new passage matches an earlier test, the reader can write a fresh response before revealing their old position. Save a dated decision to keep, qualify or revise the view. The earlier file stays intact.
+
+**Review** — Can the reader find a note, add a link and see it in Obsidian? Does a genuine follow-up reopen the right discussion while a superficial distraction stays out? Would the reader have found the connection without a prompt?
 
 ### 5. Other sources and exploration
 
