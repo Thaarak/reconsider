@@ -30,6 +30,22 @@ My first instinct was to put this down to artificial light. But singing before r
 What happens on a quiet, brightly lit street?`
 
 function seedDemo(vault) {
+  const followUp = path.join(vault.dir('Sources'), 'A quieter dawn.md')
+  const added = path.join(vault.root, '.sample-followup')
+  if (!fs.existsSync(added)) {
+    if (!fs.existsSync(followUp))
+      writeNew(
+        followUp,
+        `# A quieter dawn
+
+Fictional follow-up · Urban ecology
+
+To separate the effects of light and noise, researchers compared blocks where street lamps were dimmed with blocks where they stayed bright. Traffic patterns stayed stable for three weeks.
+
+The dawn chorus started nine minutes later on the dimmed blocks. No change was detected on the other blocks. The city picked the blocks, so the groups may have differed in other ways.`,
+      )
+    writeNew(added, '')
+  }
   const flag = path.join(vault.root, '.sample-created')
   if (fs.existsSync(flag)) return
   const files = [

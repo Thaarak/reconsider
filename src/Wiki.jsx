@@ -381,6 +381,7 @@ export function WikiDialog({ source, vault, close, refresh, shared, setShared })
 export function WikiView({
   ask,
   initialTitle = '',
+  onTab,
   data,
   refresh,
   source,
@@ -389,7 +390,8 @@ export function WikiView({
   report,
   shared,
 }) {
-  const [tab, setTab] = useState(initialTitle)
+  const tab = initialTitle,
+    setTab = onTab
   const pages = data.pages
   const current = tab === null ? null : pages.find((p) => p.title === tab) || pages[0]
   const latest = data.history[0]

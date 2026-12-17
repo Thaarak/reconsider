@@ -2,6 +2,9 @@ const { contextBridge, ipcRenderer } = require('electron')
 const api = { mac: process.platform === 'darwin' }
 for (const channel of [
   'graph',
+  'searchNotes',
+  'connections',
+  'saveReview',
   'readNote',
   'writeNote',
   'createNote',
@@ -38,6 +41,11 @@ for (const channel of [
     if (result.error) throw new Error(result.error)
     return result.value
   }
+}
+api.onVaultChange = (fn) => {
+  const handler = (_, root) => fn(root)
+  ipcRenderer.on('vaultChanged', handler)
+  return () => ipcRenderer.removeListener('vaultChanged', handler)
 }
 api.onStudy = (fn) => {
   const handler = (_, status) => fn(status)

@@ -173,13 +173,15 @@ function view(vault) {
   }
 }
 
-function excerpt(vault, name, pdf) {
+function excerpt(vault, name, pdf, preserveBreaks = false) {
   const source = vault.open(name)
   const hash = digest(source.body)
   const web = parseWeb(source.body)
   if (source.pdf && pdf?.hash !== hash) throw Error('Reopen the PDF before building the wiki.')
   const text = source.pdf ? pdf.pages : [web?.text ?? source.body]
-  const pages = text.map((value, i) => ({ page: i + 1, text: clean(value) })).filter((p) => p.text)
+  const pages = text
+    .map((value, i) => ({ page: i + 1, text: preserveBreaks ? value.trim() : clean(value) }))
+    .filter((p) => p.text)
   if (!pages.length)
     throw Error('No source text. Add a transcript or a PDF with selectable text first.')
   if (pages.reduce((n, p) => n + p.text.length, 0) > 120000)

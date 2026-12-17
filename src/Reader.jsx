@@ -12,6 +12,7 @@ function PdfPage({ body, page, setPage }) {
   const [zoom, setZoom] = useState(1)
   useEffect(() => {
     const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width))
+    setWidth(host.current.clientWidth)
     observer.observe(host.current)
     const task = pdfjs.getDocument({ data: new Uint8Array(body), isEvalSupported: false })
     task.promise.then(setDoc).catch((e) => setError(e.message))
@@ -97,11 +98,17 @@ function StudyFigure({ lines }) {
   )
 }
 
-export default function Reader({ source, sample, page, setPage, update }) {
+export default function Reader({ source, sample, page, setPage, update, transcript }) {
   const [playing, setPlaying] = useState(false)
   const [error, setError] = useState('')
   const [loaded, setLoaded] = useState(false)
   const [draft, setDraft] = useState(null)
+  useEffect(() => {
+    transcript.current = draft || ''
+    return () => {
+      transcript.current = ''
+    }
+  }, [draft, transcript])
   const web = source.web
   const media = web && (web.embed || web.kind === 'Audio')
   if (source.pdf) return <PdfPage body={source.body} page={page} setPage={setPage} />
