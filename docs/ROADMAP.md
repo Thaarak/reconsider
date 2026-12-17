@@ -2,7 +2,7 @@
 
 ## The first session and the return visit
 
-A reader opens a paper on the left and writes on the right. They select an interpretation, state the evidence behind it, and write what would make them reconsider. Another reading weeks later might supply that evidence. Before seeing their earlier answer, they try to explain the new result. Then they can compare the two, ask their preferred AI to challenge the argument, and decide whether to keep, qualify, or revise their view.
+A reader opens a paper in the center and writes on the right. They select an interpretation, state the evidence behind it, and write what would make them reconsider. Another reading weeks later might supply that evidence. Before seeing their earlier answer, they try to explain the new result. Then they can compare the two, ask their preferred AI to challenge the argument, and decide whether to keep, qualify, or revise their view.
 
 Positions are optional. Reading and writing should feel complete even when a reader has nothing to defend.
 
@@ -59,11 +59,17 @@ Connections compares a reading with older cited wiki entries on the device. If a
 
 **Review** — Can the reader find a note, add a link and see it in Obsidian? Does a genuine follow-up reopen the right discussion while a superficial distraction stays out? Would the reader have found the connection without a prompt?
 
-### 5. Other sources and exploration
+### 5. Find and compare evidence across the vault
 
-Expand timestamp support, explore automatic transcript import where permitted, richer article formatting and finer folder controls. Explore evidence and review overlays for the existing graphs. Explore blind spots only when there is enough history to show concrete examples.
+The [Phase 5 walkthrough](PHASE-5.md) replaces the Phase 4 file tree and window-wide tabs with the source library, a persistent central reader and right-hand tabs. Test the same keyboard actions while reading a PDF, editing a note or attaching a transcript.
 
-**Review** — Do the graphs and resurfaced questions help the reader find something they would otherwise miss?
+Find earlier passages in imported readings, wiki evidence and personal notes. Surface what the match has in common, group duplicate sources and let the reader inspect the text. Compare only selected passages through a one-turn agent share or direct provider request. Recheck every citation and the source versions. Preserve a clear distinction between original evidence, the reader’s interpretation and the agent’s inference.
+
+**Review** — Does an earlier passage change what the reader notices? Can they check the comparison without losing their place? Record misses as well as unexpected useful matches.
+
+### Open questions after the review
+
+Evaluate better phrase and paraphrase matching against real misses. Timestamp links, transcript import where permitted, richer article formatting and optional graph overlays remain candidates. Revisit these after measuring whether they help the reading workflow.
 
 ## How to evaluate the idea
 

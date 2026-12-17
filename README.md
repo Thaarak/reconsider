@@ -4,13 +4,17 @@ A local desktop learning workspace for reading, writing and revisiting what you 
 
 Read a paper and write in your own Markdown notes. When a new reading touches an earlier question, compare the two passages and decide whether your view has changed.
 
-![A fictional follow-up study next to an existing note](docs/workspace.png)
+![A fictional reading beside a personal note](docs/reading5.png)
 
-## Try phase 4
+## Try Phase 5
 
-Open a local vault, use **Cmd/Ctrl+O** to switch notes and **Cmd/Ctrl+P** to find commands. Explore the graph with **Cmd/Ctrl+G**. Choose **Connections** on a reading to see earlier wiki evidence or revisit a position. The [Phase 4 walkthrough](docs/PHASE-4.md) covers shortcuts, what reaches Obsidian and a two-reading exercise that works offline.
+The center holds your source. Use **Cmd/Ctrl+O** to open notes, **Cmd/Ctrl+N** to create one and **Cmd/Ctrl+G** to see the graph. Each opens on the right. The left sidebar lists your readings.
 
-![Personal graph with fictional notes](docs/workspace-graph.png)
+Choose **Connections** to find related passages across imported readings, cited wiki topics and earlier notes on your device. With no readings, try **Explore your knowledge**. Choose two to five passages to compare through your existing agent or a provider API. Review the question and excerpts before sharing. A personal note always requires a separate selection.
+
+The [Phase 5 walkthrough](docs/PHASE-5.md) covers shortcuts, two fictional examples, what reaches your agent and the limits of quotation checks.
+
+![Connections to a previous study](docs/connections5.png)
 
 See the [Phase 3 guide](docs/PHASE-3.md) for native Obsidian, MCP setup, recall and debate.
 
@@ -23,7 +27,7 @@ npm ci
 npm start
 ```
 
-1. Open the sample vault. Read the fictional field study on the left and edit the note on the right. Drag the divider to resize either pane.
+1. Open the sample vault. Read the fictional field study in the center and edit the note on the right. Drag the divider to resize either pane.
 2. Select a sentence in the note and click **Save position**. Add your reasoning and what would change your mind. The second save button commits a dated Markdown snapshot.
 3. Select **Positions** in the sidebar, then follow the source link back to the reading.
 4. Choose **Sample vault → Choose vault folder** at the bottom left to work in an existing Obsidian vault or a new local folder. Use **Add source** to paste a web link or choose a local PDF, text file or Markdown file up to 50 MB. Use **Cite** to insert a relative Markdown link, including the page for PDFs.

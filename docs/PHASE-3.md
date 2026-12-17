@@ -1,5 +1,8 @@
 # Phase 3 review
 
+> This guide records an earlier review build. For the current layout, note shortcuts and Connections, see the [Phase 5 walkthrough](PHASE-5.md).
+
+
 ## A first session
 
 1. Start in a sample vault or use the bottom-left vault menu to select the root folder of an existing vault. The graph opens when the vault has notes and no readings. Use **Add source** to bring in an article, PDF or video.
