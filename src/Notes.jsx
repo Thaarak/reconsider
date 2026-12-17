@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useRef } from 'react'
 import Markdown from 'react-markdown'
 import gfm from 'remark-gfm'
 import {
@@ -10,7 +10,6 @@ import {
   Link2,
   PenLine,
   Plus,
-  Search,
   Bookmark,
 } from 'lucide-react'
 const stem = (name) => name.replace(/\.md$/i, '')
@@ -97,25 +96,21 @@ export function NoteEditor({
   position,
   initialPreview,
   native,
-  goBack,
+  pick,
 }) {
   const [preview, setPreview] = useState(initialPreview)
   const [find, setFind] = useState(null)
   const findInput = useRef()
-  const [list, setList] = useState(!id)
-  const [query, setQuery] = useState('')
   const [links, setLinks] = useState(false)
   const [needle, setNeedle] = useState(null)
   const [index, setIndex] = useState(0)
   const [start, setStart] = useState(0)
-  const picker = useRef(null)
   const incoming = data.edges.filter((e) => e.to === id)
   const outgoing = data.edges.filter((e) => e.from === id)
   const refs = data.unresolved.filter((e) => e.from === id)
   const suggestions = data.nodes
     .filter((n) => n.id !== id && n.id.toLowerCase().includes((needle || '').toLowerCase()))
     .slice(0, 7)
-  const files = data.nodes.filter((n) => n.id.toLowerCase().includes(query.toLowerCase()))
   const label =
     id === readingId && notesSource
       ? notesSource.replace(/\.[^.]+$/, '')
@@ -167,11 +162,7 @@ export function NoteEditor({
       detect(input)
     }
   }
-  useEffect(() => {
-    if (list) picker.current?.focus()
-  }, [list])
   function toggle() {
-    setList(false)
     setFind(null)
     setPreview(!preview)
     setNeedle(null)
@@ -180,7 +171,6 @@ export function NoteEditor({
   React.useImperativeHandle(actions, () => ({
     toggle,
     find: () => {
-      setList(false)
       setPreview(false)
       setNeedle(null)
       setFind(find || '')
@@ -209,20 +199,14 @@ export function NoteEditor({
     )
   }
   function choose(path, other = false) {
-    setList(false)
     setLinks(false)
     if (id !== path || other) open(path, false, other)
   }
   return (
     <div className="editor">
       <div className="row noteMeta">
-        {goBack && (
-          <button title="Previous note" onClick={goBack}>
-            <ArrowLeft />
-          </button>
-        )}
-        <button className="pickerButton" title={id || 'Vault notes'} onClick={() => setList(!list)}>
-          {id?.includes('/') ? id.slice(0, id.lastIndexOf('/')) : 'Browse notes'}
+        <button className="pickerButton" title={id || 'Vault notes'} onClick={pick}>
+          {id?.includes('/') ? id.slice(0, id.lastIndexOf('/')) : 'Open note'}
           <ChevronDown />
         </button>
         <span
@@ -231,7 +215,7 @@ export function NoteEditor({
         >
           {id ? status : ''}
         </span>
-        {id && !list && (
+        {id && (
           <button title={preview ? 'Edit Markdown' : 'Preview Markdown'} onClick={toggle}>
             {preview ? <PenLine /> : <Eye />}
           </button>
@@ -243,182 +227,144 @@ export function NoteEditor({
           </button>
         )}
       </div>
-      {list || !id ? (
-        <div className="notePicker">
-          <h2>Find a note</h2>
-          <div className="search">
-            <Search />
-            <input
-              ref={picker}
-              aria-label="Find a note"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Find a note or enter a new title"
-              onKeyDown={(e) => {
-                if (e.key === 'Escape') setList(false)
-                if (e.key === 'Enter' && files.length) choose(files[0].id)
-              }}
-            />
-          </div>
-          {query.trim() && (
-            <button className="soft" onClick={() => create(query.trim())}>
-              <Plus />
-              Create “{query}”
-            </button>
-          )}
-          {readingId && (
-            <button className="returnNote" onClick={() => choose(readingId)}>
-              <BookOpen />
+      <>
+        <h2 title={id}>{label}</h2>
+        <div className="noteLinks row">
+          {readingId && id !== readingId && (
+            <button onClick={() => choose(readingId)}>
+              <ArrowLeft />
               Reading note
             </button>
           )}
-          {files.map((n) => (
-            <button key={n.id} onClick={(e) => choose(n.id, e.metaKey || e.ctrlKey)}>
-              <strong>{n.title}</strong>
-              <small>{n.id}</small>
-            </button>
-          ))}
+          <button onClick={() => setLinks(!links)} className={links ? 'selected' : ''}>
+            <Link2 />
+            {incoming.length} backlinks · {outgoing.length} outgoing
+            {refs.length ? ' · ' + refs.length + ' missing' : ''}
+          </button>
         </div>
-      ) : (
-        <>
-          <h2 title={id}>{label}</h2>
-          <div className="noteLinks row">
-            {readingId && id !== readingId && (
-              <button onClick={() => choose(readingId)}>
-                <ArrowLeft />
-                Reading note
-              </button>
+        {links && (
+          <div className="linkShelf">
+            {!incoming.length && !outgoing.length && !refs.length && (
+              <small>Type [[ to connect this note with another one.</small>
             )}
-            <button onClick={() => setLinks(!links)} className={links ? 'selected' : ''}>
-              <Link2 />
-              {incoming.length} backlinks · {outgoing.length} outgoing
-              {refs.length ? ' · ' + refs.length + ' missing' : ''}
+            {[...incoming, ...outgoing].map((e) => {
+              const dest = e.from === id ? e.to : e.from
+              return (
+                <button
+                  key={JSON.stringify(e)}
+                  onClick={(e) => choose(dest, e.metaKey || e.ctrlKey)}
+                  title={dest}
+                >
+                  {e.from === id ? '→' : '←'} {nameOf(dest)}
+                </button>
+              )
+            })}
+            {refs.map((e, i) => (
+              <button key={i} onClick={() => create(e.target)}>
+                <Plus />
+                Create {e.target}
+              </button>
+            ))}
+          </div>
+        )}
+        {find !== null && (
+          <div className="findNote row">
+            <input
+              ref={findInput}
+              type="search"
+              aria-label="Find in current note"
+              placeholder="Find in note"
+              value={find}
+              onChange={(e) => setFind(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') locate(e.shiftKey)
+                if (e.key === 'Escape') {
+                  setFind(null)
+                  writer.current?.focus()
+                }
+              }}
+            />
+            <small>{find ? text.toLowerCase().split(find.toLowerCase()).length - 1 : 0}</small>
+            <button title="Previous match" onClick={() => locate(true)}>
+              ↑
+            </button>
+            <button title="Next match" onClick={() => locate(false)}>
+              ↓
+            </button>
+            <button title="Close find" onClick={() => setFind(null)}>
+              ×
             </button>
           </div>
-          {links && (
-            <div className="linkShelf">
-              {!incoming.length && !outgoing.length && !refs.length && (
-                <small>Type [[ to connect this note with another one.</small>
-              )}
-              {[...incoming, ...outgoing].map((e) => {
-                const dest = e.from === id ? e.to : e.from
-                return (
-                  <button
-                    key={JSON.stringify(e)}
-                    onClick={(e) => choose(dest, e.metaKey || e.ctrlKey)}
-                    title={dest}
-                  >
-                    {e.from === id ? '→' : '←'} {nameOf(dest)}
-                  </button>
-                )
-              })}
-              {refs.map((e, i) => (
-                <button key={i} onClick={() => create(e.target)}>
-                  <Plus />
-                  Create {e.target}
-                </button>
-              ))}
-            </div>
-          )}
-          {find !== null && (
-            <div className="findNote row">
-              <input
-                ref={findInput}
-                type="search"
-                aria-label="Find in current note"
-                placeholder="Find in note"
-                value={find}
-                onChange={(e) => setFind(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') locate(e.shiftKey)
-                  if (e.key === 'Escape') {
-                    setFind(null)
-                    writer.current?.focus()
-                  }
-                }}
-              />
-              <small>{find ? text.toLowerCase().split(find.toLowerCase()).length - 1 : 0}</small>
-              <button title="Previous match" onClick={() => locate(true)}>
-                ↑
-              </button>
-              <button title="Next match" onClick={() => locate(false)}>
-                ↓
-              </button>
-              <button title="Close find" onClick={() => setFind(null)}>
-                ×
-              </button>
-            </div>
-          )}
-          {preview ? (
-            <Preview id={id} value={text} data={data} select={choose} create={create} />
-          ) : (
-            <textarea
-              ref={writer}
-              aria-label="My notes"
-              placeholder="Write your understanding here…  Type [[ to link a note."
-              value={text}
-              readOnly={busy}
-              onChange={(e) => {
-                change(e.target.value)
-                detect(e.target)
-              }}
-              onKeyDown={key}
-              onClick={(e) => detect(e.target)}
-              onBlur={() => setNeedle(null)}
-              spellCheck="true"
-            />
-          )}
-          {choices && (
-            <div className="completions">
-              <small>LINK TO A NOTE</small>
-              {suggestions.map((n, i) => (
-                <button
-                  key={n.id}
-                  title={n.id}
-                  className={i === index ? 'selected' : ''}
-                  onMouseDown={(e) => {
-                    e.preventDefault()
-                    insert(n)
-                  }}
-                >
-                  {n.title}
-                  {data.nodes.filter((m) => m.title === n.title).length > 1 && (
-                    <small> · {n.id}</small>
-                  )}
-                </button>
-              ))}
-            </div>
-          )}
-          <div className="row foot">
-            <span>{text.trim() ? text.trim().split(/\s+/).length : 0} words</span>
-            {notesSource && !preview && (
-              <button onClick={cite.action}>
-                <Link2 />
-                {cite.label}
-              </button>
-            )}
-            {!preview && (
+        )}
+        {preview ? (
+          <Preview id={id} value={text} data={data} select={choose} create={create} />
+        ) : (
+          <textarea
+            ref={writer}
+            aria-label="My notes"
+            placeholder="Write your understanding here…  Type [[ to link a note."
+            value={text}
+            readOnly={busy}
+            onChange={(e) => {
+              change(e.target.value)
+              detect(e.target)
+            }}
+            onKeyDown={key}
+            onClick={(e) => detect(e.target)}
+            onBlur={() => setNeedle(null)}
+            spellCheck="true"
+          />
+        )}
+        {choices && (
+          <div className="completions">
+            <small>LINK TO A NOTE</small>
+            {suggestions.map((n, i) => (
               <button
-                title="Insert link (⌘K)"
-                onClick={() => {
-                  const input = writer.current
-                  input.focus()
-                  input.setRangeText('[[', input.selectionEnd, input.selectionEnd, 'end')
-                  change(input.value)
-                  detect(input)
+                key={n.id}
+                title={n.id}
+                className={i === index ? 'selected' : ''}
+                onMouseDown={(e) => {
+                  e.preventDefault()
+                  insert(n)
                 }}
               >
-                [[ Link ]]
+                {n.title}
+                {data.nodes.filter((m) => m.title === n.title).length > 1 && (
+                  <small> · {n.id}</small>
+                )}
               </button>
-            )}
-            {notesSource && (
-              <button title="Save position" onClick={position}>
-                <Bookmark />
-              </button>
-            )}
+            ))}
           </div>
-        </>
-      )}
+        )}
+        <div className="row foot">
+          <span>{text.trim() ? text.trim().split(/\s+/).length : 0} words</span>
+          {notesSource && !preview && (
+            <button onClick={cite.action}>
+              <Link2 />
+              {cite.label}
+            </button>
+          )}
+          {!preview && (
+            <button
+              title="Insert link (⌘K)"
+              onClick={() => {
+                const input = writer.current
+                input.focus()
+                input.setRangeText('[[', input.selectionEnd, input.selectionEnd, 'end')
+                change(input.value)
+                detect(input)
+              }}
+            >
+              [[ Link ]]
+            </button>
+          )}
+          {notesSource && (
+            <button title="Save position" onClick={position}>
+              <Bookmark />
+            </button>
+          )}
+        </div>
+      </>
     </div>
   )
 }

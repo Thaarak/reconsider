@@ -102,7 +102,7 @@ class Vault {
     return path.join(this.dir('Notes'), parsed.name + ' (' + parsed.ext.slice(1) + ' notes).md')
   }
 
-  open(name) {
+  open(name, includeNote = true) {
     const file = path.join(this.dir('Sources'), sourceName(name))
     if (!checkFile(file)) throw Error('Source has moved. Refresh the library.')
     const pdf = name.toLowerCase().endsWith('.pdf')
@@ -110,7 +110,7 @@ class Vault {
       name,
       pdf,
       body: fs.readFileSync(file, pdf ? undefined : 'utf8'),
-      note: readText(this.notePath(name)),
+      note: includeNote ? readText(this.notePath(name)) : null,
     }
   }
 
